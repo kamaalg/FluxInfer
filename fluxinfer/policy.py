@@ -58,3 +58,30 @@ class Controller:
         if self.single and self.spec > self.single * 1.1:
             self.cooldown = 4
             self.spec = None  # Probe again after four ordinary steps.
+
+
+class NeuralPolicy:
+    """Compare complete draft rounds against timed single-token steps.
+
+    Require two baseline observations, then probe. After two unprofitable
+    rounds, retire the neural model for this request. Lookup stays available.
+    """
+
+    def __init__(self, depth):
+        self.controller = Controller(depth)
+        self.singles = 0
+        self.losses = 0
+
+    def depth(self):
+        if self.singles < 2 or self.losses >= 2:
+            return 0
+        return self.controller.depth()
+
+    def observe(self, drafted, accepted, elapsed_ns):
+        if not drafted:
+            self.singles += 1
+        elif elapsed_ns / (accepted + 1) > 1.1 * self.controller.single:
+            self.losses += 1
+        else:
+            self.losses = 0
+        self.controller.observe(drafted, accepted, elapsed_ns)

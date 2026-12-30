@@ -9,6 +9,7 @@ import mlx.core as mx
 from mlx_lm import load
 from mlx_lm.generate import generate_step
 
+from .draft import check_tokenizers
 from .engine import decode
 
 
@@ -30,8 +31,10 @@ def native(model, prompt, limit, eos):
     return tokens, []
 
 
-def benchmark(model, tokenizer, args):
+def benchmark(model, tokenizer, args, draft=None):
     modes = ["native", "greedy", "fixed", "adaptive"]
+    if draft is not None:
+        modes += ["neural", "hybrid"]
     results = {}
     for name, text in CASES.items():
         prompt = tokenizer.encode(text)
@@ -46,7 +49,7 @@ def benchmark(model, tokenizer, args):
                 if mode == "native":
                     tokens, trace = native(model, prompt, args.tokens, eos)
                 else:
-                    tokens, trace = decode(model, prompt, args.tokens, eos, mode, args.depth)
+                    tokens, trace = decode(model, prompt, args.tokens, eos, mode, args.depth, draft)
                 mx.synchronize()
                 elapsed = (perf_counter_ns() - start) / 1e6
                 if reference is None:
@@ -61,6 +64,9 @@ def benchmark(model, tokenizer, args):
                         "drafted": sum(t["drafted"] for t in trace),
                         "accepted": sum(t["accepted"] for t in trace),
                         "rolled_back": sum(t["rollback"] for t in trace),
+                        "neural_rounds": sum(t["source"] == "neural" for t in trace),
+                        "draft_rollback": sum(t["draft_rollback"] for t in trace),
+                        "catch_up": sum(t["catch_up"] for t in trace),
                     })
         results[name] = {
             "prompt": text, "token_ids": reference, "greedy_match": True,
@@ -70,16 +76,17 @@ def benchmark(model, tokenizer, args):
     return {
         "device": mx.device_info()["device_name"], "mlx": version("mlx"),
         "mlx_lm": version("mlx-lm"), "model": args.model, "limit": args.tokens,
-        "depth": args.depth, "repeats": args.repeats, "cases": results,
+        "draft": args.draft, "depth": args.depth, "repeats": args.repeats, "cases": results,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="Local MLX model directory or HF ID")
+    parser.add_argument("--draft", help="Smaller MLX model with an identical vocabulary")
     parser.add_argument("--depth", type=int, default=8)
     parser.add_argument("--tokens", type=int, default=64)
-    parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive"), default="adaptive")
+    parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive", "neural", "hybrid"), default="adaptive")
     parser.add_argument("--repeats", type=int, default=4)
     parser.add_argument("--trace", action="store_true")
     action = parser.add_mutually_exclusive_group(required=True)
@@ -88,12 +95,18 @@ def main():
     args = parser.parse_args()
     if min(args.tokens, args.depth, args.repeats) <= 0:
         parser.error("Token, depth and repetition limits must be positive")
+    if not args.benchmark and bool(args.draft) != (args.mode in ("neural", "hybrid")):
+        parser.error("Use --draft with --mode neural or hybrid")
     model, tokenizer = load(args.model)
+    draft = None
+    if args.draft:
+        draft, draft_tokenizer = load(args.draft)
+        check_tokenizers(tokenizer, draft_tokenizer)
     if args.benchmark:
-        print(json.dumps(benchmark(model, tokenizer, args), indent=2))
+        print(json.dumps(benchmark(model, tokenizer, args, draft), indent=2))
     else:
         tokens, trace = decode(model, tokenizer.encode(args.prompt), args.tokens,
-                               tokenizer.eos_token_ids, args.mode, args.depth)
+                               tokenizer.eos_token_ids, args.mode, args.depth, draft)
         print(tokenizer.decode(tokens))
         if args.trace:
             print(json.dumps(trace, indent=2))

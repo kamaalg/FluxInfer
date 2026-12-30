@@ -4,9 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fluxinfer"
-version = "0.1.0"
+version = "0.2.0"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["mlx>=0.30", "mlx-lm>=0.30"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
 
 [project.scripts]
 fluxinfer = "fluxinfer.__main__:main"

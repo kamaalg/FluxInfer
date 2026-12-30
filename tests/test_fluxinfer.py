@@ -68,3 +68,74 @@ def test_eos_inside_accepted_run():
     tokens, _ = decode(model, [1, 2, 3, 4, 1, 2, 3], 7, {2}, "fixed")
     assert tokens == [4, 1, 2]
     assert model.cache.offset == 9
+
+
+@pytest.mark.parametrize("accepted", range(5))
+def test_neural_reconciliation_and_resumption(accepted):
+    expected = list(range(1, 11))
+    draft_ids = expected.copy()
+    if accepted < 4:
+        draft_ids[1 + accepted] = 11
+    draft = Scripted(draft_ids)
+    target = Scripted(expected)
+    tokens, trace = decode(target, [0], 10, mode="neural", depth=4, draft_model=draft)
+    assert tokens == expected
+    assert trace[0]["accepted"] == accepted
+    assert trace[0]["draft_rollback"] == max(0, 3-accepted)
+    assert trace[1]["catch_up"] == (2 if accepted == 4 else 1)
+    assert target.cache.offset == 10
+    assert draft.cache.offset <= 10
+
+
+def test_neural_eos_and_lazy_catchup():
+    expected = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    draft = Scripted(expected)
+    target = Scripted(expected)
+    tokens, trace = decode(target, [0], 10, {5}, "hybrid", 8, draft)
+    assert tokens == expected[:5]
+    assert [t["source"] for t in trace] == ["greedy", "greedy", "neural"]
+    assert trace[-1]["catch_up"] == 4
+    assert target.cache.offset == draft.cache.offset == 5
+
+
+def test_unprofitable_neural_probes_stop():
+    from fluxinfer.policy import NeuralPolicy
+
+    policy = NeuralPolicy(8)
+    for _ in range(2):
+        assert policy.depth() == 0
+        policy.observe(0, 0, 100)
+    assert policy.depth() > 0
+    policy.observe(2, 0, 300)
+    for _ in range(4):
+        assert policy.depth() == 0
+        policy.observe(0, 0, 100)
+    assert policy.depth() > 0
+    policy.observe(2, 0, 300)
+    assert all(policy.depth() == 0 for _ in range(10))
+
+
+def test_neural_requirements():
+    from unittest.mock import Mock
+    from fluxinfer.draft import check_tokenizers
+
+    with pytest.raises(ValueError, match="requires a draft"):
+        decode(Scripted([1]), [0], 2, mode="neural")
+    a, b = Mock(), Mock()
+    a.get_vocab.return_value = {"a": 0, "b": 1}
+    b.get_vocab.return_value = {"a": 1, "b": 0}
+    with pytest.raises(ValueError, match="mapping"):
+        check_tokenizers(a, b)
+
+
+def test_draft_resumes_after_skipped_tokens():
+    from fluxinfer.draft import Drafter
+
+    model = Scripted([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    draft = Drafter(model)
+    assert draft.propose([0], 3) == [1, 2, 3]
+    assert draft.reconcile(2) == 2  # Immediate rejection and one correction.
+    history = [0, 7, 8, 9, 6]  # Committed by the target while drafting was idle.
+    assert draft.propose(history, 2) == [5, 6]
+    assert model.cache.offset == 6
+    assert model.cache.state[0][:, :, :model.cache.offset, :].reshape(-1).tolist() == history + [5]
