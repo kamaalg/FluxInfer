@@ -6,11 +6,13 @@ from statistics import median
 from time import perf_counter_ns
 
 import mlx.core as mx
+from mlx.utils import tree_flatten
 from mlx_lm import load
 from mlx_lm.generate import generate_step
 
 from .draft import check_tokenizers
 from .engine import decode
+from .profile import calibrate
 
 
 CASES = {
@@ -19,6 +21,19 @@ CASES = {
     "prose": "In a small town by the sea, a young scientist discovered",
     "copy": "Repeat this sentence exactly three times:\n" +
             "The quick brown fox jumps over the lazy dog.\n" * 2 + "The quick brown",
+}
+
+
+EXTENDED = {
+    **CASES,
+    "json": '[{"id":1,"status":"ok"},{"id":2,"status":"ok"},{"id":3,"status":"ok"},',
+    "sql": "SELECT city, COUNT(*) AS residents FROM customers GROUP BY city",
+    "function": "def fibonacci(n):\n    if n <= 1:\n        return n\n    return",
+    "list": "The first ten prime numbers are 2, 3, 5, 7, 11,",
+    "recipe": "To make a simple tomato soup, begin by chopping",
+    "dialogue": "Maya asked, \"Where did you leave the map?\" Leo looked around and",
+    "technical": "When a database index no longer fits into main memory,",
+    "translation": "English: The train leaves at eight.\nFrench: Le train part",
 }
 
 
@@ -31,12 +46,15 @@ def native(model, prompt, limit, eos):
     return tokens, []
 
 
-def benchmark(model, tokenizer, args, draft=None):
+def benchmark(model, tokenizer, args, draft=None, profile=None):
     modes = ["native", "greedy", "fixed", "adaptive"]
     if draft is not None:
         modes += ["neural", "hybrid"]
+    if profile:
+        modes = ["native", "fixed", "hybrid", "calibrated"]
     results = {}
-    for name, text in CASES.items():
+    prompts = EXTENDED if args.extended else CASES
+    for name, text in prompts.items():
         prompt = tokenizer.encode(text)
         eos = tokenizer.eos_token_ids
         runs = {key: [] for key in modes}
@@ -49,7 +67,7 @@ def benchmark(model, tokenizer, args, draft=None):
                 if mode == "native":
                     tokens, trace = native(model, prompt, args.tokens, eos)
                 else:
-                    tokens, trace = decode(model, prompt, args.tokens, eos, mode, args.depth, draft)
+                    tokens, trace = decode(model, prompt, args.tokens, eos, mode, args.depth, draft, profile)
                 mx.synchronize()
                 elapsed = (perf_counter_ns() - start) / 1e6
                 if reference is None:
@@ -64,6 +82,8 @@ def benchmark(model, tokenizer, args, draft=None):
                         "drafted": sum(t["drafted"] for t in trace),
                         "accepted": sum(t["accepted"] for t in trace),
                         "rolled_back": sum(t["rollback"] for t in trace),
+                        "replayed_tokens": sum(t["replayed"] for t in trace),
+                        "lookup_rounds": sum(t["source"] == "lookup" for t in trace),
                         "neural_rounds": sum(t["source"] == "neural" for t in trace),
                         "draft_rollback": sum(t["draft_rollback"] for t in trace),
                         "catch_up": sum(t["catch_up"] for t in trace),
@@ -76,7 +96,7 @@ def benchmark(model, tokenizer, args, draft=None):
     return {
         "device": mx.device_info()["device_name"], "mlx": version("mlx"),
         "mlx_lm": version("mlx-lm"), "model": args.model, "limit": args.tokens,
-        "draft": args.draft, "depth": args.depth, "repeats": args.repeats, "cases": results,
+        "precision": args.precision, "profile": profile, "draft": args.draft, "depth": args.depth, "repeats": args.repeats, "cases": results,
     }
 
 
@@ -86,7 +106,11 @@ def main():
     parser.add_argument("--draft", help="Smaller MLX model with an identical vocabulary")
     parser.add_argument("--depth", type=int, default=8)
     parser.add_argument("--tokens", type=int, default=64)
-    parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive", "neural", "hybrid"), default="adaptive")
+    parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive", "neural",
+                                           "hybrid", "calibrated"), default="adaptive")
+    parser.add_argument("--precision", choices=("checkpoint", "fp16"), default="checkpoint",
+                        help="Optionally cast the dense target for every mode, including native")
+    parser.add_argument("--extended", action="store_true", help="Benchmark twelve prompts")
     parser.add_argument("--repeats", type=int, default=4)
     parser.add_argument("--trace", action="store_true")
     action = parser.add_mutually_exclusive_group(required=True)
@@ -95,18 +119,28 @@ def main():
     args = parser.parse_args()
     if min(args.tokens, args.depth, args.repeats) <= 0:
         parser.error("Token, depth and repetition limits must be positive")
-    if not args.benchmark and bool(args.draft) != (args.mode in ("neural", "hybrid")):
-        parser.error("Use --draft with --mode neural or hybrid")
+    if args.extended and not args.benchmark:
+        parser.error("--extended requires --benchmark")
+    if args.mode in ("neural", "hybrid", "calibrated") and not args.draft:
+        parser.error("This mode requires --draft")
+    if not args.benchmark and args.draft and args.mode not in ("neural", "hybrid", "calibrated"):
+        parser.error("Use --draft with neural, hybrid or calibrated mode")
     model, tokenizer = load(args.model)
+    if args.precision == "fp16":
+        if any(p.dtype == mx.uint32 for _, p in tree_flatten(model.parameters())):
+            parser.error("Use a dense target with --precision fp16")
+        model.set_dtype(mx.float16)
+        mx.eval(model.parameters())
     draft = None
     if args.draft:
         draft, draft_tokenizer = load(args.draft)
         check_tokenizers(tokenizer, draft_tokenizer)
+    profile = calibrate(model, draft, args.depth) if args.mode == "calibrated" else None
     if args.benchmark:
-        print(json.dumps(benchmark(model, tokenizer, args, draft), indent=2))
+        print(json.dumps(benchmark(model, tokenizer, args, draft, profile), indent=2))
     else:
         tokens, trace = decode(model, tokenizer.encode(args.prompt), args.tokens,
-                               tokenizer.eos_token_ids, args.mode, args.depth, draft)
+                               tokenizer.eos_token_ids, args.mode, args.depth, draft, profile)
         print(tokenizer.decode(tokens))
         if args.trace:
             print(json.dumps(trace, indent=2))

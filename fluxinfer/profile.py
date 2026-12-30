@@ -1,0 +1,57 @@
+"""Measure verification and drafting on a warm cache at a fixed prefix length."""
+from statistics import median
+from time import perf_counter_ns
+
+import mlx.core as mx
+from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache, can_trim_prompt_cache
+
+from .draft import Drafter
+
+
+def calibrate(target, draft, depth, repeats=7):
+    if depth < 1 or repeats < 1:
+        raise ValueError("Positive depth and repeat count required")
+    start = perf_counter_ns()
+    cache = make_prompt_cache(target)
+    drafter = Drafter(draft)
+    if not can_trim_prompt_cache(cache):
+        raise ValueError("Calibration requires a trimmable target cache")
+    prefix = [1] * 32
+    for model, state in [(target, cache), (draft, drafter.cache)]:
+        model(mx.array([prefix]), cache=state)
+        mx.eval([layer.state for layer in state])
+    drafter.position = len(prefix)
+    gaps = [1, 2, 8, 32, 128]
+    verify = [[] for _ in range(depth+1)]
+    propose = [[] for _ in range(depth)]
+    catch_up = [[] for _ in gaps]
+
+    # Roll back to exactly the same prefix after each synchronized operation.
+    # A single unrecorded trial per shape excludes shader compilation.
+    for trial in range(repeats+1):
+        for k in range(depth+1):
+            inputs = mx.array([[1] * (k+1)])
+            mx.eval(inputs)
+            t = perf_counter_ns()
+            mx.argmax(target(inputs, cache=cache)[0], axis=-1).tolist()
+            elapsed = perf_counter_ns() - t
+            if trim_prompt_cache(cache, k+1) != k+1:
+                raise RuntimeError("Target failed to rewind during calibration")
+            if trial:
+                verify[k].append(elapsed)
+        for gap, k, samples in ([(1, i+1, s) for i, s in enumerate(propose)] +
+                                [(g, 1, s) for g, s in zip(gaps, catch_up)]):
+            history = prefix + [1]*gap
+            t = perf_counter_ns()
+            drafter.propose(history, k)
+            elapsed = perf_counter_ns() - t
+            drafter.reconcile(len(prefix)+1)
+            if trial:
+                samples.append(elapsed)
+    return {
+        "prefix_tokens": len(prefix), "repeats": repeats,
+        "verify_ns": list(map(median, verify)),
+        "draft_ns": [0] + list(map(median, propose)),
+        "gaps": gaps, "catch_up_ns": list(map(median, catch_up)),
+        "calibration_ms": (perf_counter_ns() - start) / 1e6,
+    }

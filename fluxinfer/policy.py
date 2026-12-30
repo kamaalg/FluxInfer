@@ -85,3 +85,44 @@ class NeuralPolicy:
         else:
             self.losses = 0
         self.controller.observe(drafted, accepted, elapsed_ns)
+
+
+class CostPolicy:
+    """Minimize predicted nanoseconds per committed token, including catch-up."""
+
+    def __init__(self, profile):
+        self.profile = profile
+        # Beta priors for conditional prefix acceptance, separate per source.
+        self.counts = {"lookup": [4, 1], "neural": [3, 1]}
+
+    def choose(self, limit, has_match, gap):
+        p = self.profile
+        best = (p["verify_ns"][0], "greedy", 0)
+        for source, (successes, failures) in self.counts.items():
+            extra = 0
+            if source == "lookup":
+                if not has_match:
+                    continue
+            else:
+                # Do not extrapolate past the calibrated catch-up range.
+                bucket = next((i for i, size in enumerate(p["gaps"]) if gap <= size), None)
+                if bucket is None:
+                    continue
+                extra = max(0, p["catch_up_ns"][bucket] - p["catch_up_ns"][0])
+            probability = successes / (successes + failures)
+            expected = 1.0  # Always commit at least one target prediction.
+            for k in range(1, min(limit+1, len(p["verify_ns"]))):
+                expected += probability**k
+                elapsed = p["verify_ns"][k] + extra
+                if source == "neural":
+                    elapsed += p["draft_ns"][k]
+                if elapsed / expected < best[0]:
+                    best = (elapsed / expected, source, k)
+        return best
+
+    def observe(self, source, drafted, accepted):
+        if drafted:
+            self.counts[source][0] += accepted
+            # Beyond the first mismatch the history changes. Later guesses
+            # are unobserved rather than additional failed trials.
+            self.counts[source][1] += int(accepted < drafted)

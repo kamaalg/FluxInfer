@@ -21,7 +21,7 @@ python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --mode hybrid --prompt "d
 python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 --repeats 6 --benchmark
 ```
 
-The [optional integration check](examples/check_layer.py) requires QuantForge installed in the same environment. Run `python examples/check_layer.py --model "$DRAFT"` to compare the two projection paths on real activations.
+The [optional integration check](examples/check_layer.py) requires [QuantForge](https://github.com/kamaalg/QuantForge) installed in the same environment. Run `python examples/check_layer.py --model "$DRAFT"` to compare the two projection paths on real activations.
 
 ## How it works
 
@@ -35,7 +35,42 @@ In `hybrid` mode, lookup gets first priority. After timing two ordinary target s
 
 The source is split into [policy](fluxinfer/policy.py), [verification and rollback](fluxinfer/engine.py) and [benchmark](fluxinfer/__main__.py).
 
-## Two-model benchmark on M3 Pro
+## Calibrated decoding
+
+The [hardware profiler](fluxinfer/profile.py) measures target verification, neural proposal and draft cache catch-up latency on a fixed 32-token prefix. It records the median of seven synchronized trials per shape after warm-up. Catch-up gaps are 1, 2, 8, 32 and 128 tokens. The [policy](fluxinfer/policy.py) avoids neural drafting when the gap exceeds the measured range.
+
+Each step compares ordinary decoding, a matching prompt continuation and neural drafting. For draft length *k* and conditional acceptance probability *p*, the expected committed length is 1 + *p* + … + *p*ᵏ. The policy divides measured cost by that length, estimates catch-up overhead from the next larger gap bucket and chooses the cheapest option per token. Each source has a separate acceptance estimate. Only matches and the first rejection update it.
+
+### Numerical checks
+
+On the JSON prompt, two BF16 scores tied at 17.125 during sequential generation. Batched verification separated them by 0.125 and changed token index 8. The engine now checks for a close second candidate through the committed prefix. It rewinds to the first speculative step, replays that suffix in single-token order and stays sequential for the rest of the request. The fallback raises if any earlier committed prediction changes during replay. The absolute margin is 0.25 for BF16 and 0.03125 for FP16, two increments near a logit of 16. This heuristic can miss discrepancies. The benchmark independently checks all output IDs against native generation and stops on a mismatch.
+
+### Reproduce the comparison
+
+```sh
+for dtype in checkpoint fp16; do
+  python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 \
+    --repeats 4 --mode calibrated --precision "$dtype" --extended --benchmark > "$dtype.json"
+done
+python examples/summarize.py checkpoint.json fp16.json
+```
+
+Each run uses 12 prompts, four modes, one warm-up and four timed repetitions per mode in rotating order. The target is SmolLM2 360M Instruct. Casting the target can change predictions, so comparisons use a separate native reference at each precision. The 8-bit draft stays unchanged. Each total sums the 12 request medians including prefill and replay. Model loading, tokenization and one-time calibration are excluded. Speedup divides the native total by the calibrated total. The cost model omits the cost of future replays.
+
+### M3 Pro results
+
+| Target | Calibration | Native | Fixed lookup | Hybrid | Calibrated | Calibrated wins vs native |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [BF16](results/calibrated-m3-pro.json) | 1,094 ms | 2,815 ms | 3,510 ms | 3,868 ms | 3,793 ms | 1/12 |
+| [FP16](results/calibrated-fp16-m3-pro.json) | 1,261 ms | 2,765 ms | 2,806 ms | 2,936 ms | 3,192 ms | 5/12 |
+
+Across both runs, every timed completion matched its native reference (384 total including native). Calibrated FP16 was 3.02× as fast on repetition and 2.63× on copying. It took 15.4% longer overall. Six FP16 prompts required replay, compared with eleven for BF16. On the recipe prompt it replayed 29 tokens, taking 511.5 ms against 231.6 ms for native. Avoiding late, expensive replay is an open optimization problem. Twelve short prompts cannot establish performance on production workloads.
+
+## Historical measurements
+
+The following results predate near-tie replay. They use the v0.2 implementation at [b144337](https://github.com/kamaalg/FluxInfer/commit/b144337) and exclude the new checks.
+
+### Two-model benchmark on M3 Pro
 
 The [six-mode comparison](results/hybrid-m3-pro.json) uses SmolLM2 360M Instruct as the target and SmolLM2 135M Instruct 8-bit as the draft. Each run generates up to 32 tokens with maximum draft depth four. Timings are median milliseconds across six measured passes after warm-up, rotating the starting mode. They include prefill, draft catch-up, decoding and synchronization. Loading and tokenization are excluded.
 
@@ -48,7 +83,7 @@ The [six-mode comparison](results/hybrid-m3-pro.json) uses SmolLM2 360M Instruct
 
 All 144 timed completions matched the reference token IDs. Hybrid ran zero neural rounds for repetition and copying. It used six to eight neural rounds on code and prose. Its median beat native generation on these four prompts, but it only won the six-way comparison on Python. The small prose difference needs more evidence. These prompts are a smoke test, not an estimate of typical speedup.
 
-## Single-model M3 Pro smoke test
+### Single-model M3 Pro smoke test
 
 Median milliseconds for 64 generated tokens using SmolLM2 135M Instruct 8-bit. Lower is better.
 
@@ -61,4 +96,4 @@ Median milliseconds for 64 generated tokens using SmolLM2 135M Instruct 8-bit. L
 
 [Raw measurements](results/m3-pro.json) include prompt text, native output IDs, proposals, acceptance and rollback counts. Each path ran once for warm-up and four times with rotating order. Wall time includes prefill and decoding with synchronization at request boundaries. Model loading and tokenization are excluded. The benchmark fails on any token mismatch. All recorded runs agreed.
 
-This sample is small and noisy. The prose case made no proposals and still regressed. The synchronous Python loop and runtime variability need profiling before attributing the gap to policy overhead. Greedy agreement on these prompts does not guarantee identical floating-point decisions for every model. Sampling, continuous batching and offline hardware profiles remain future work.
+This sample is small and noisy. The prose case made no proposals and still regressed. The synchronous Python loop and runtime variability need profiling before attributing the gap to policy overhead. Greedy agreement on these prompts does not guarantee identical floating-point decisions for every model. Sampling and continuous batching remain future work.
