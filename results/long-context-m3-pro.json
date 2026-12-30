@@ -1,0 +1,828 @@
+{
+  "device": "Apple M3 Pro",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "settings": {
+    "model": ".models/SmolLM2-360M-Instruct",
+    "draft": ".models/SmolLM2-135M-Instruct-8bit",
+    "prefix": 1536,
+    "depth": 4,
+    "tokens": 128,
+    "repeats": 3
+  },
+  "profile": {
+    "prefix_tokens": 32,
+    "repeats": 7,
+    "verify_ns": [
+      8247708,
+      9444167,
+      9329250,
+      9350125,
+      9434208
+    ],
+    "draft_ns": [
+      0,
+      4631417,
+      8129000,
+      11948916,
+      14997584
+    ],
+    "gaps": [
+      1,
+      2,
+      8,
+      32,
+      128
+    ],
+    "catch_up_ns": [
+      4576042,
+      4496875,
+      4935041,
+      7092958,
+      12312791
+    ],
+    "calibration_ms": 2067.537792
+  },
+  "cache_bytes": 62914560,
+  "build_ms": 237.791625,
+  "sum_of_medians": {
+    "uncached": {
+      "ms": 20101.601751,
+      "first_token_ms": 4313.962667
+    },
+    "cached": {
+      "ms": 16384.840416,
+      "first_token_ms": 480.04479
+    }
+  },
+  "requests": [
+    {
+      "question": "Summarize the pattern of arrivals and departures in the first twenty days.",
+      "prompt_tokens": 1581,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 272.218917,
+            "ms": 1268.293667,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.131292,
+            "ms": 1263.992292,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.101583,
+            "ms": 1228.937583,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 31.32025,
+            "ms": 1043.172167,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 32.252292,
+            "ms": 1018.883708,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.710542,
+            "ms": 999.383917,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Describe how to calculate the daily net change, then show three examples.",
+      "prompt_tokens": 1579,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 283.539584,
+            "ms": 1271.744334,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 266.943292,
+            "ms": 1239.211833,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.76975,
+            "ms": 1248.761209,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 32.580417,
+            "ms": 1014.457208,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.127375,
+            "ms": 1049.29675,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.937208,
+            "ms": 1056.012667,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Write a Python parser for the records. Start with a function definition.",
+      "prompt_tokens": 1579,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.142125,
+            "ms": 1252.763458,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 260.57275,
+            "ms": 1200.628916,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 260.704875,
+            "ms": 1217.227917,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.577542,
+            "ms": 989.601375,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.278917,
+            "ms": 1045.875709,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.9885,
+            "ms": 969.691459,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Which dates have fewer arrivals than departures? Explain the calculation.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 301.981791,
+            "ms": 1316.870375,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 268.739458,
+            "ms": 1244.288458,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 261.352875,
+            "ms": 1264.248542,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.444916,
+            "ms": 1104.520917,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.8725,
+            "ms": 1014.231959,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.015208,
+            "ms": 1032.532875,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Convert the first ten rows to JSON. Use a list of objects.",
+      "prompt_tokens": 1579,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 268.629375,
+            "ms": 1272.296333,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 266.965125,
+            "ms": 1262.661542,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 265.495625,
+            "ms": 1269.7145,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.890208,
+            "ms": 1121.601,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 34.097625,
+            "ms": 1069.297875,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.148083,
+            "ms": 1025.468875,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Write a SQL schema and three example insert statements for the data.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.967541,
+            "ms": 1215.362792,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.725584,
+            "ms": 1212.196625,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 268.782333,
+            "ms": 1227.6505,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 32.392666,
+            "ms": 1006.762416,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.468166,
+            "ms": 1001.066292,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.00325,
+            "ms": 1011.328084,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Explain how you would test a parser for missing or duplicated days.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 276.909375,
+            "ms": 1274.69875,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.187708,
+            "ms": 1328.067,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 264.537458,
+            "ms": 1234.622417,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.317959,
+            "ms": 994.249917,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.159875,
+            "ms": 1005.683208,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.591792,
+            "ms": 1015.346,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "List each of the first fifteen days with the number of arrivals.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.4495,
+            "ms": 1263.990459,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.095042,
+            "ms": 1242.086875,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 263.354625,
+            "ms": 1202.27175,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.846917,
+            "ms": 996.756625,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.60225,
+            "ms": 979.065875,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.941833,
+            "ms": 988.400083,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Produce a markdown table with columns for day and net traffic.",
+      "prompt_tokens": 1579,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 276.931708,
+            "ms": 1235.143333,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 270.047292,
+            "ms": 1250.663125,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.923625,
+            "ms": 1205.603833,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.20825,
+            "ms": 989.039834,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.140125,
+            "ms": 997.203125,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.820375,
+            "ms": 970.728541,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Calculate the mean number of departures for days 1 through 7.",
+      "prompt_tokens": 1580,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.099167,
+            "ms": 1218.416375,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.552542,
+            "ms": 1303.406042,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.21275,
+            "ms": 1247.357083,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 32.867292,
+            "ms": 967.271333,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 31.466875,
+            "ms": 1062.194333,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.9365,
+            "ms": 980.785875,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Write a Python generator that yields a running weekly average.",
+      "prompt_tokens": 1576,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 268.629875,
+            "ms": 1265.726917,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 263.488542,
+            "ms": 1207.834125,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.223291,
+            "ms": 1214.720167,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 27.234833,
+            "ms": 951.864542,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 27.066208,
+            "ms": 952.333708,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 26.849458,
+            "ms": 964.77825,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "What would a spike in arrivals mean for staffing? Give a detailed answer.",
+      "prompt_tokens": 1580,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.511958,
+            "ms": 1211.225292,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 267.077125,
+            "ms": 1226.270625,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.570292,
+            "ms": 1472.306542,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.839834,
+            "ms": 1010.365791,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.758667,
+            "ms": 959.544917,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 28.963125,
+            "ms": 989.080833,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Write a memo to the station manager about the first ten days.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 274.400917,
+            "ms": 1387.985084,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.520708,
+            "ms": 1221.751792,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 269.83275,
+            "ms": 1233.199083,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.372209,
+            "ms": 1036.438083,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.034291,
+            "ms": 1015.67775,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.035333,
+            "ms": 964.746917,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Convert days 8 through 18 to a CSV with the original field names.",
+      "prompt_tokens": 1582,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.268042,
+            "ms": 1222.426791,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 271.021917,
+            "ms": 1337.507458,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 275.359042,
+            "ms": 1262.117417,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.233625,
+            "ms": 982.216792,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 29.084167,
+            "ms": 1048.643042,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.580833,
+            "ms": 1219.526708,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Give step by step instructions to plot both series with matplotlib.",
+      "prompt_tokens": 1577,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 278.812625,
+            "ms": 1280.665666,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 277.113542,
+            "ms": 1288.168666,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 285.430541,
+            "ms": 1400.966166,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 31.447709,
+            "ms": 1101.769459,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.659209,
+            "ms": 1019.583041,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.494083,
+            "ms": 1160.122458,
+            "replayed": 0
+          }
+        ]
+      }
+    },
+    {
+      "question": "Write unit tests for a function that returns the busiest day.",
+      "prompt_tokens": 1578,
+      "generated": 128,
+      "greedy_match": true,
+      "samples": {
+        "uncached": [
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 274.174209,
+            "ms": 1398.5325,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 280.095042,
+            "ms": 1451.004916,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 0,
+            "first_token_ms": 307.145958,
+            "ms": 1382.395291,
+            "replayed": 0
+          }
+        ],
+        "cached": [
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 37.472209,
+            "ms": 1147.051625,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 33.140292,
+            "ms": 1257.040958,
+            "replayed": 0
+          },
+          {
+            "reused_tokens": 1536,
+            "first_token_ms": 30.06525,
+            "ms": 1042.965375,
+            "replayed": 0
+          }
+        ]
+      }
+    }
+  ]
+}

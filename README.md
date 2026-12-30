@@ -23,6 +23,46 @@ python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 --r
 
 The [optional integration check](examples/check_layer.py) requires [QuantForge](https://github.com/kamaalg/QuantForge) installed in the same environment. Run `python examples/check_layer.py --model "$DRAFT"` to compare the two projection paths on real activations.
 
+## Reusing a long document across requests
+
+[PrefixCache](fluxinfer/prefix.py) prepares the target model once for an explicitly shared token prefix. Every request compares actual input IDs, then borrows only complete matching 512-token blocks. Partial hits resume at the first unmatched block. A miss runs ordinary prefill. The final prompt token always stays available for the first prediction.
+
+```python
+from fluxinfer.engine import decode
+from fluxinfer.prefix import PrefixCache
+
+# model and tokenizer are from mlx_lm.load. Use the same model instance throughout.
+shared = tokenizer.encode(document)
+prefix = PrefixCache(model, shared)  # at least 512 tokens
+for question in questions:
+    prompt = tokenizer.encode(document + "\n" + question)
+    stats = {}
+    tokens, trace = decode(model, prompt, 128, tokenizer.eos_token_ids,
+                           prefix=prefix, metrics=stats)
+    print(stats["reused_tokens"], stats["first_token_ms"], tokenizer.decode(tokens))
+```
+
+Keep each snapshot within one trust domain. Rebuild it after changing weights, adapters, positional settings or precision. Only standard MLX KVCache layers are supported. Forks hold separate offsets and grow their own buffers when tokens are appended. Peak memory includes those request buffers as well as the snapshot. The draft model keeps its own cache.
+
+### Long-context experiment
+
+```sh
+python -m fluxinfer.long_context --model "$TARGET" --draft "$DRAFT" --prefix 1536 --tokens 128 --repeats 3
+```
+
+The [benchmark](fluxinfer/long_context.py) asks 16 different questions about a generated rail traffic log using the SmolLM2 chat template. The FP16 target and 8-bit draft run guarded decoding with the same calibration on both paths. The unmodified prefill path is the v0.4 baseline. Each pair alternates which runs first. Native MLX-LM with matching 512-token prefill steps supplies an independent reference for each question. Any difference in generated token IDs stops the run. End-of-sequence tokens count toward the limit.
+
+Timing begins with tokenized input and includes cache matching, prefill and decoding. First-token time stops when the first prediction reaches the CPU. Reported totals sum per-request medians over three measured passes. The experiment isolates repeated-prefix workloads. There is no prefill saving for unrelated prompts.
+
+[M3 Pro measurements](results/long-context-m3-pro.json) used prompts of 1,576–1,582 tokens. Every timed generation reached 128 tokens. All 96 timed generations matched their native references for a total of 12,288 checked output tokens.
+
+| Mean of 16 request medians | Uncached | Reused 1,536 tokens | Latency reduction |
+| --- | ---: | ---: | ---: |
+| Time to first token | 269.6 ms | 30.0 ms | 88.9% |
+| Full response | 1,256.4 ms | 1,024.1 ms | 18.5% |
+
+The 60 MiB snapshot took 237.8 ms to build after warm-up. Including one build, the 16-request total fell from 20.10 s to 16.62 s, a 17.3% reduction. Model loading and shared calibration are excluded on both paths. An earlier raw-prompt pilot often produced immediate EOS, so the comparison uses the checkpoint's chat template throughout.
+
 ## Guarded decoding
 
 The `guarded` mode compares expected time per committed token against the profiled single-token cost. It requires at least 20% estimated savings to start or continue speculation. This heuristic reserves time for uncertain acceptance and replay. If ordinary decoding wins while the cache has only sequential entries, the decoder commits to a pipelined greedy tail. It launches one GPU step ahead of the host and trims that extra step on early EOS. It can miss later opportunities to draft.

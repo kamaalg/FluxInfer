@@ -5,6 +5,7 @@ import mlx.core as mx
 from mlx_lm.models.cache import make_prompt_cache, can_trim_prompt_cache, trim_prompt_cache
 
 from .draft import Drafter
+from .prefix import prefill
 from .policy import Controller, CostPolicy, GuardedPolicy, NeuralPolicy, PromptIndex
 
 
@@ -68,7 +69,8 @@ def pipelined_tail(model, cache, last, count, eos_ids):
 
 
 def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draft_model=None,
-           profile=None):
+           profile=None, *, prefix=None, metrics=None):
+    started = perf_counter_ns()
     if not prompt or max_tokens < 1 or depth < 1:
         raise ValueError("Need a prompt and positive token and draft limits")
     if mode not in ("greedy", "fixed", "adaptive", "neural", "hybrid", "calibrated", "guarded"):
@@ -83,7 +85,10 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
         cost = GuardedPolicy(profile)
     drafter = Drafter(draft_model) if use_draft else None
     neural = NeuralPolicy(depth) if mode == "hybrid" else None
-    cache = make_prompt_cache(model)
+    if prefix is None:
+        cache, reused = make_prompt_cache(model), 0
+    else:
+        cache, reused = prefix.fork(model, prompt)
     if mode != "greedy" and not can_trim_prompt_cache(cache):
         raise ValueError("Speculation requires a trimmable KV cache")
     index = PromptIndex(prompt) if mode in ("fixed", "adaptive", "hybrid", "calibrated", "guarded") else None
@@ -92,12 +97,11 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
     output, trace = [], []
     # Prefill emits the first token. After every round the cache holds
     # exactly the committed sequence except for its last token.
-    for start in range(0, len(prompt)-1, 512):
-        chunk = prompt[start:min(start+512, len(prompt)-1)]
-        model(mx.array([chunk]), cache=cache)
-        mx.eval([layer.state for layer in cache])
+    prefill(model, cache, prompt, reused, len(prompt)-1)
     first = model(mx.array([[prompt[-1]]]), cache=cache)
     output.append(mx.argmax(first[0, -1]).item())
+    if metrics is not None:
+        metrics.update(reused_tokens=reused, first_token_ms=(perf_counter_ns()-started)/1e6)
     if index:
         index.extend(output)
     else:
