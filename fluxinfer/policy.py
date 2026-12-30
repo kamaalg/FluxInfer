@@ -1,0 +1,60 @@
+"""Prompt matching and a request-local fuzzy controller."""
+
+
+class PromptIndex:
+    """Map a suffix to its latest earlier continuation, including overlaps."""
+
+    def __init__(self, prompt, order=3):
+        if order < 1:
+            raise ValueError("order must be positive")
+        self.order = order
+        self.latest = {}
+        self.history = []
+        self.extend(prompt)
+
+    def extend(self, tokens):
+        for token in tokens:
+            if len(self.history) >= self.order:
+                self.latest[tuple(self.history[-self.order:])] = len(self.history)
+            self.history.append(token)
+
+    def propose(self, count):
+        start = self.latest.get(tuple(self.history[-self.order:]))
+        if start is None or count <= 0:
+            return []
+        # For overlapping matches, repeat the period already observed.
+        period = len(self.history) - start
+        return [self.history[start + i % period] for i in range(count)]
+
+
+class Controller:
+    """Sugeno-style rules over acceptance and measured time per committed token."""
+
+    def __init__(self, limit):
+        self.limit = limit
+        self.acceptance = 0.5
+        self.single = self.spec = None
+        self.cooldown = 0
+
+    def depth(self):
+        if self.cooldown:
+            self.cooldown -= 1
+            return 0
+        gain = self.single / self.spec if self.single and self.spec else 1.0
+        # Linear membership in "fast" from 0.75x through 1.5x.
+        fast = min(1.0, max(0.0, (gain - 0.75) / 0.75))
+        good = self.acceptance
+        # Four zero-order consequents: poor/slow, poor/fast, good/slow, good/fast.
+        fraction = ((1-good) * fast * 0.25 + good * (1-fast) * 0.5 + good * fast)
+        return max(1, round(self.limit * fraction))
+
+    def observe(self, drafted, accepted, elapsed_ns):
+        if not drafted:
+            self.single = elapsed_ns if self.single is None else 0.8*self.single + 0.2*elapsed_ns
+            return
+        cost = elapsed_ns / (1 + accepted)
+        self.spec = cost if self.spec is None else 0.6*self.spec + 0.4*cost
+        self.acceptance = 0.5*self.acceptance + 0.5*accepted/drafted
+        if self.single and self.spec > self.single * 1.1:
+            self.cooldown = 4
+            self.spec = None  # Probe again after four ordinary steps.

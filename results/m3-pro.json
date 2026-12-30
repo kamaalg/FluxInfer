@@ -1,0 +1,803 @@
+{
+  "device": "Apple M3 Pro",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "model": ".models/SmolLM2-135M-Instruct-8bit",
+  "limit": 64,
+  "depth": 8,
+  "repeats": 4,
+  "cases": {
+    "periodic": {
+      "prompt": "A B C A B C A B C A B C A B C A B C A B C A B C A B C A B C A B C A B C A B C",
+      "token_ids": [
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330,
+        389,
+        340,
+        330
+      ],
+      "greedy_match": true,
+      "median_ms": {
+        "native": 234.6526665,
+        "greedy": 265.470813,
+        "fixed": 57.290604,
+        "adaptive": 76.38970800000001
+      },
+      "samples": {
+        "native": [
+          {
+            "ms": 236.296375,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 233.008958,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 239.275375,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 224.241416,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "greedy": [
+          {
+            "ms": 364.073459,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 282.991709,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 246.702375,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 247.949917,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "fixed": [
+          {
+            "ms": 66.584291,
+            "steps": 7,
+            "drafted": 56,
+            "accepted": 56,
+            "rolled_back": 0
+          },
+          {
+            "ms": 61.949083,
+            "steps": 7,
+            "drafted": 56,
+            "accepted": 56,
+            "rolled_back": 0
+          },
+          {
+            "ms": 46.232333,
+            "steps": 7,
+            "drafted": 56,
+            "accepted": 56,
+            "rolled_back": 0
+          },
+          {
+            "ms": 52.632125,
+            "steps": 7,
+            "drafted": 56,
+            "accepted": 56,
+            "rolled_back": 0
+          }
+        ],
+        "adaptive": [
+          {
+            "ms": 82.388,
+            "steps": 11,
+            "drafted": 52,
+            "accepted": 52,
+            "rolled_back": 0
+          },
+          {
+            "ms": 70.391416,
+            "steps": 11,
+            "drafted": 52,
+            "accepted": 52,
+            "rolled_back": 0
+          },
+          {
+            "ms": 101.484208,
+            "steps": 11,
+            "drafted": 52,
+            "accepted": 52,
+            "rolled_back": 0
+          },
+          {
+            "ms": 67.39475,
+            "steps": 11,
+            "drafted": 52,
+            "accepted": 52,
+            "rolled_back": 0
+          }
+        ]
+      }
+    },
+    "code": {
+      "prompt": "def square(x):\n    return x * x\n\ndef cube(x):\n    return",
+      "token_ids": [
+        1792,
+        1903,
+        216,
+        35,
+        198,
+        198,
+        19,
+        4246,
+        260,
+        3691,
+        198,
+        3272,
+        24,
+        20170,
+        24,
+        37,
+        1292,
+        216,
+        907,
+        21367,
+        42,
+        216,
+        34,
+        37,
+        198,
+        3272,
+        24,
+        36159,
+        24,
+        37,
+        1292,
+        216,
+        907,
+        21367,
+        42,
+        216,
+        33,
+        34,
+        37,
+        198,
+        3725,
+        198,
+        198,
+        1348,
+        1578,
+        11754,
+        827,
+        3691,
+        42,
+        2179,
+        20170,
+        80,
+        284,
+        2179,
+        36159,
+        9456,
+        378,
+        2179,
+        20170,
+        80,
+        1517,
+        23427,
+        260,
+        5222
+      ],
+      "greedy_match": true,
+      "median_ms": {
+        "native": 225.75816650000002,
+        "greedy": 247.71856300000002,
+        "fixed": 282.310292,
+        "adaptive": 377.9154375
+      },
+      "samples": {
+        "native": [
+          {
+            "ms": 227.033208,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 237.413208,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 224.483125,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 223.168,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "greedy": [
+          {
+            "ms": 484.308166,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 245.229334,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 243.35225,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 250.207792,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "fixed": [
+          {
+            "ms": 311.414167,
+            "steps": 58,
+            "drafted": 35,
+            "accepted": 5,
+            "rolled_back": 30
+          },
+          {
+            "ms": 253.206417,
+            "steps": 58,
+            "drafted": 35,
+            "accepted": 5,
+            "rolled_back": 30
+          },
+          {
+            "ms": 231.131708,
+            "steps": 58,
+            "drafted": 35,
+            "accepted": 5,
+            "rolled_back": 30
+          },
+          {
+            "ms": 382.096417,
+            "steps": 58,
+            "drafted": 35,
+            "accepted": 5,
+            "rolled_back": 30
+          }
+        ],
+        "adaptive": [
+          {
+            "ms": 389.853125,
+            "steps": 60,
+            "drafted": 16,
+            "accepted": 3,
+            "rolled_back": 13
+          },
+          {
+            "ms": 365.97775,
+            "steps": 60,
+            "drafted": 18,
+            "accepted": 3,
+            "rolled_back": 15
+          },
+          {
+            "ms": 258.963542,
+            "steps": 60,
+            "drafted": 18,
+            "accepted": 3,
+            "rolled_back": 15
+          },
+          {
+            "ms": 511.144667,
+            "steps": 60,
+            "drafted": 17,
+            "accepted": 3,
+            "rolled_back": 14
+          }
+        ]
+      }
+    },
+    "prose": {
+      "prompt": "In a small town by the sea, a young scientist discovered",
+      "token_ids": [
+        253,
+        970,
+        288,
+        10431,
+        260,
+        1149,
+        282,
+        260,
+        5065,
+        506,
+        27485,
+        288,
+        1464,
+        253,
+        3476,
+        338,
+        856,
+        724,
+        701,
+        351,
+        23360,
+        30,
+        378,
+        3476,
+        28,
+        527,
+        392,
+        3060,
+        946,
+        260,
+        476,
+        68,
+        10268,
+        24518,
+        1627,
+        2925,
+        253,
+        4925,
+        282,
+        8373,
+        284,
+        253,
+        3746,
+        1380,
+        7748,
+        288,
+        6524,
+        260,
+        22467,
+        3077,
+        284,
+        3142,
+        645,
+        284,
+        837,
+        260,
+        6147,
+        523,
+        5380,
+        260,
+        10393,
+        30,
+        198,
+        198
+      ],
+      "greedy_match": true,
+      "median_ms": {
+        "native": 229.10722950000002,
+        "greedy": 242.211729,
+        "fixed": 278.319375,
+        "adaptive": 429.893812
+      },
+      "samples": {
+        "native": [
+          {
+            "ms": 227.545459,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 235.485583,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 230.669,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 221.079375,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "greedy": [
+          {
+            "ms": 466.964583,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 238.029625,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 237.645167,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 246.393833,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "fixed": [
+          {
+            "ms": 278.999333,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 277.639417,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 237.73925,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 322.256583,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "adaptive": [
+          {
+            "ms": 411.520083,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 456.658708,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 271.712416,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 448.267541,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ]
+      }
+    },
+    "copy": {
+      "prompt": "Repeat this sentence exactly three times:\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown",
+      "token_ids": [
+        16438,
+        27003,
+        690,
+        260,
+        23790,
+        2767,
+        30,
+        198,
+        504,
+        2365,
+        6354,
+        16438,
+        27003,
+        690,
+        260,
+        23790,
+        2767,
+        30,
+        198,
+        198,
+        3902,
+        1296,
+        8545,
+        359,
+        511,
+        21813,
+        947,
+        2887,
+        284,
+        7218,
+        260,
+        1142,
+        2455,
+        30,
+        378,
+        3193,
+        5721,
+        281,
+        260,
+        1230,
+        282,
+        1711,
+        260,
+        6936,
+        476,
+        90,
+        6563,
+        18,
+        314,
+        804,
+        284,
+        260,
+        1230,
+        282,
+        1711,
+        260,
+        2138,
+        476,
+        29343,
+        18,
+        314,
+        4415,
+        30,
+        2
+      ],
+      "greedy_match": true,
+      "median_ms": {
+        "native": 236.36618700000002,
+        "greedy": 267.803812,
+        "fixed": 199.029708,
+        "adaptive": 187.807771
+      },
+      "samples": {
+        "native": [
+          {
+            "ms": 241.124916,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 224.077917,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 231.607458,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 247.661292,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "greedy": [
+          {
+            "ms": 327.379417,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 238.220167,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 290.625833,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          },
+          {
+            "ms": 244.981791,
+            "steps": 63,
+            "drafted": 0,
+            "accepted": 0,
+            "rolled_back": 0
+          }
+        ],
+        "fixed": [
+          {
+            "ms": 216.005208,
+            "steps": 45,
+            "drafted": 32,
+            "accepted": 18,
+            "rolled_back": 14
+          },
+          {
+            "ms": 182.054208,
+            "steps": 45,
+            "drafted": 32,
+            "accepted": 18,
+            "rolled_back": 14
+          },
+          {
+            "ms": 318.166542,
+            "steps": 45,
+            "drafted": 32,
+            "accepted": 18,
+            "rolled_back": 14
+          },
+          {
+            "ms": 179.160667,
+            "steps": 45,
+            "drafted": 32,
+            "accepted": 18,
+            "rolled_back": 14
+          }
+        ],
+        "adaptive": [
+          {
+            "ms": 257.569708,
+            "steps": 46,
+            "drafted": 24,
+            "accepted": 17,
+            "rolled_back": 7
+          },
+          {
+            "ms": 184.240333,
+            "steps": 46,
+            "drafted": 24,
+            "accepted": 17,
+            "rolled_back": 7
+          },
+          {
+            "ms": 191.375209,
+            "steps": 46,
+            "drafted": 24,
+            "accepted": 17,
+            "rolled_back": 7
+          },
+          {
+            "ms": 179.198,
+            "steps": 46,
+            "drafted": 24,
+            "accepted": 17,
+            "rolled_back": 7
+          }
+        ]
+      }
+    }
+  }
+}
