@@ -23,6 +23,38 @@ python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 --r
 
 The [optional integration check](examples/check_layer.py) requires [QuantForge](https://github.com/kamaalg/QuantForge) installed in the same environment. Run `python examples/check_layer.py --model "$DRAFT"` to compare the two projection paths on real activations.
 
+## Guarded decoding
+
+The `guarded` mode compares expected time per committed token against the profiled single-token cost. It requires at least 20% estimated savings to start or continue speculation. This heuristic reserves time for uncertain acceptance and replay. If ordinary decoding wins while the cache has only sequential entries, the decoder commits to a pipelined greedy tail. It launches one GPU step ahead of the host and trims that extra step on early EOS. It can miss later opportunities to draft.
+
+After a speculative pass the near-tie checks stay active. Guarded mode queues up to 16 single-token replay calls before reading their predictions together. It still checks each replayed ID, including across chunk boundaries. The comparison mode `calibrated` keeps the earlier per-token synchronization.
+
+### Run and reuse a profile
+
+After setup, run the following from the repository root.
+
+```sh
+for dtype in checkpoint fp16; do
+  python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 \
+    --mode guarded --precision "$dtype" --extended --repeats 3 --benchmark \
+    --profile-cache ".models/$dtype-profile.json" > "$dtype-guarded.json"
+done
+python examples/summarize.py checkpoint-guarded.json fp16-guarded.json
+```
+
+A missing profile file is created once. Reuse checks device name, MLX versions, target and draft arguments, target precision and depth. Choose a new path when replacing weights in place or changing thermal or power conditions. The file stores timing data and local model arguments, so keep it outside version control.
+
+### Paired M3 Pro measurements
+
+Each row sums the per-prompt medians from 12 short prompts with up to 32 generated tokens. Native, calibrated and guarded paths rotate their order, with one warm-up and three timed runs each. The target is SmolLM2 360M Instruct and the draft is SmolLM2 135M Instruct 8-bit. All 216 timed outputs across both precisions, including the native runs, matched the corresponding reference IDs.
+
+| Precision | Native | Calibrated | Guarded | Reduction vs calibrated | First calibration |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [BF16](results/guarded-m3-pro.json) | 3,137 ms | 4,112 ms | 3,037 ms | 26.1% | 1,051 ms |
+| [FP16](results/guarded-fp16-m3-pro.json) | 2,806 ms | 2,834 ms | 2,660 ms | 6.1% | 1,039 ms |
+
+Guarded decoding beat native latency on 7 of 12 prompts in each precision. The totals include prefill and replay but exclude model loading, tokenization and calibration. Including a fresh calibration would erase the gain over native on this short workload. The measured profiles led guarded mode to skip neural drafting entirely. These gains came from prompt lookup and the greedy pipeline. The FP16 code prompt still cost 385 ms versus 236 ms for native after a 22-token replay.
+
 ## How it works
 
 1. Index each three-token sequence in the prompt and committed output. If the current suffix has appeared before, propose its most recent continuation. Repeated patterns can overlap.
@@ -57,7 +89,7 @@ python examples/summarize.py checkpoint.json fp16.json
 
 Each run uses 12 prompts, four modes, one warm-up and four timed repetitions per mode in rotating order. The target is SmolLM2 360M Instruct. Casting the target can change predictions, so comparisons use a separate native reference at each precision. The 8-bit draft stays unchanged. Each total sums the 12 request medians including prefill and replay. Model loading, tokenization and one-time calibration are excluded. Speedup divides the native total by the calibrated total. The cost model omits the cost of future replays.
 
-### M3 Pro results
+### Earlier v0.3 M3 Pro results
 
 | Target | Calibration | Native | Fixed lookup | Hybrid | Calibrated | Calibrated wins vs native |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

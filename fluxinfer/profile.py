@@ -1,4 +1,7 @@
 """Measure verification and drafting on a warm cache at a fixed prefix length."""
+import json
+import math
+from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
 
@@ -55,3 +58,32 @@ def calibrate(target, draft, depth, repeats=7):
         "gaps": gaps, "catch_up_ns": list(map(median, catch_up)),
         "calibration_ms": (perf_counter_ns() - start) / 1e6,
     }
+
+
+def load_or_calibrate(path, identity, measure):
+    """Reuse only a matching latency profile. Never overwrite an existing file."""
+    path = Path(path)
+    if not path.exists():
+        profile = measure()
+        with path.open("x") as f:
+            json.dump({"identity": identity, "profile": profile}, f, indent=2)
+        return profile, False
+
+    saved = json.loads(path.read_text())
+    if not isinstance(saved, dict) or saved.get("identity") != identity:
+        raise ValueError("Timing profile does not match this configuration. Use a new path.")
+    profile = saved.get("profile")
+    depth = identity["depth"]
+    if not isinstance(profile, dict) or profile.get("gaps") != [1, 2, 8, 32, 128]:
+        raise ValueError("Invalid profile gap buckets")
+    for key, n in [("draft_ns", depth+1), ("verify_ns", depth+1), ("catch_up_ns", 5)]:
+        values = profile.get(key)
+        if not isinstance(values, list) or len(values) != n:
+            raise ValueError(f"Invalid timing count for {key}")
+        for i, value in enumerate(values):
+            if type(value) not in (float, int) or not math.isfinite(value):
+                raise ValueError(f"Invalid timing in {key}")
+            zero_cost = key == "draft_ns" and i == 0
+            if (zero_cost and value != 0) or (not zero_cost and value <= 0):
+                raise ValueError(f"Invalid timing in {key}")
+    return profile, True

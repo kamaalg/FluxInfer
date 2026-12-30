@@ -75,3 +75,61 @@ def test_near_tie_rebuilds_cache_and_switches_to_greedy():
     assert all(t["source"] == "greedy" for t in trace[2:])
     assert target.cache.offset == 10
     assert target.cache.state[0][:, :, :10, :].reshape(-1).tolist() == list(range(10))
+
+
+def test_guarded_policy_preserves_fast_drafts_and_rejects_marginal_ones():
+    from fluxinfer.policy import GuardedPolicy
+    policy = GuardedPolicy(dict(PROFILE, catch_up_ns=[20, 35, 300]))
+    assert policy.choose(3, False, 1)[1] == "neural"
+    assert policy.choose(3, True, 1)[1] == "lookup"
+    assert policy.choose(1, False, 8)[1] == "greedy"
+
+
+@pytest.mark.parametrize("limit,eos", [(1, 3), (2, 3), (9, 2), (9, 5), (9, 9), (9, 11)])
+def test_guarded_tail_stops_and_restores_cache(limit, eos):
+    target = Scripted(list(range(1, 12)))
+    draft = Scripted(list(range(1, 12)))
+    profile = dict(PROFILE, draft_ns=[0, 200, 400, 600])
+    ids, trace = decode(target, [0], limit, {eos}, "guarded", 3, draft, profile)
+    assert ids == list(range(1, min(limit, eos)+1))
+    assert target.cache.offset == len(ids)
+    assert sum(t["committed"] for t in trace) == len(ids)-1
+    if limit > 1:
+        assert trace[0]["source"] == "pipeline"
+
+
+def test_profile_reuse_and_mismatch(tmp_path):
+    from fluxinfer.profile import load_or_calibrate
+
+    path = tmp_path / "profile.json"
+    identity = dict(depth=3, precision="fp16")
+    timings = dict(PROFILE, gaps=[1, 2, 8, 32, 128], catch_up_ns=[20, 21, 25, 300, 400])
+    assert load_or_calibrate(path, identity, lambda: timings) == (timings, False)
+    assert load_or_calibrate(path, identity, None) == (timings, True)
+    with pytest.raises(ValueError, match="does not match"):
+        load_or_calibrate(path, dict(identity, depth=4), None)
+    assert load_or_calibrate(path, identity, None) == (timings, True)
+
+
+def test_profile_rejects_nonfinite_timings(tmp_path):
+    import json
+    from fluxinfer.profile import load_or_calibrate
+
+    cache = tmp_path / "bad.json"
+    profile = dict(PROFILE, gaps=[1, 2, 8, 32, 128], catch_up_ns=[1, 2, 3, 4, float("nan")])
+    cache.write_text(json.dumps(dict(identity={"depth": 3}, profile=profile)))
+    with pytest.raises(ValueError, match="Invalid timing"):
+        load_or_calibrate(cache, {"depth": 3}, None)
+
+
+def test_replay_checks_prior_tokens_across_chunks():
+    from fluxinfer.engine import replay_suffix
+
+    target = Scripted([1]*40)
+    cache = target.make_cache()
+    import mlx.core as mx
+    target(mx.array([[1]*35]), cache)
+    assert replay_suffix(target, cache, [1]*33, 1, 3) == 1
+    assert target.cache.offset == 33
+    with pytest.raises(RuntimeError, match="diverged at 19"):
+        replay_suffix(target, cache, [1]*19 + [2] + [1]*13, 1, 1)

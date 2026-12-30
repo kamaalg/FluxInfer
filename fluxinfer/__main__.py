@@ -12,7 +12,7 @@ from mlx_lm.generate import generate_step
 
 from .draft import check_tokenizers
 from .engine import decode
-from .profile import calibrate
+from .profile import calibrate, load_or_calibrate
 
 
 CASES = {
@@ -51,7 +51,8 @@ def benchmark(model, tokenizer, args, draft=None, profile=None):
     if draft is not None:
         modes += ["neural", "hybrid"]
     if profile:
-        modes = ["native", "fixed", "hybrid", "calibrated"]
+        modes = (["native", "calibrated", "guarded"] if args.mode == "guarded"
+                 else ["native", "fixed", "hybrid", "calibrated"])
     results = {}
     prompts = EXTENDED if args.extended else CASES
     for name, text in prompts.items():
@@ -78,10 +79,12 @@ def benchmark(model, tokenizer, args, draft=None, profile=None):
                     raise RuntimeError(f"{name}/{mode}: first token mismatch at {index}")
                 if i:  # First pass warms each path.
                     runs[mode].append({
-                        "ms": elapsed, "steps": len(trace) if trace else len(tokens)-1,
+                        "ms": elapsed, "steps": sum(t["committed"] if t["source"] == "pipeline" else 1
+                                                    for t in trace) if trace else len(tokens)-1,
                         "drafted": sum(t["drafted"] for t in trace),
                         "accepted": sum(t["accepted"] for t in trace),
                         "rolled_back": sum(t["rollback"] for t in trace),
+                        "pipeline_tokens": sum(t["committed"] for t in trace if t["source"] == "pipeline"),
                         "replayed_tokens": sum(t["replayed"] for t in trace),
                         "lookup_rounds": sum(t["source"] == "lookup" for t in trace),
                         "neural_rounds": sum(t["source"] == "neural" for t in trace),
@@ -107,7 +110,8 @@ def main():
     parser.add_argument("--depth", type=int, default=8)
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive", "neural",
-                                           "hybrid", "calibrated"), default="adaptive")
+                                           "hybrid", "calibrated", "guarded"), default="adaptive")
+    parser.add_argument("--profile-cache", help="Create or reuse a matching local timing JSON file")
     parser.add_argument("--precision", choices=("checkpoint", "fp16"), default="checkpoint",
                         help="Optionally cast the dense target for every mode, including native")
     parser.add_argument("--extended", action="store_true", help="Benchmark twelve prompts")
@@ -119,12 +123,14 @@ def main():
     args = parser.parse_args()
     if min(args.tokens, args.depth, args.repeats) <= 0:
         parser.error("Token, depth and repetition limits must be positive")
+    if args.profile_cache and args.mode not in ("calibrated", "guarded"):
+        parser.error("--profile-cache requires calibrated or guarded mode")
     if args.extended and not args.benchmark:
         parser.error("--extended requires --benchmark")
-    if args.mode in ("neural", "hybrid", "calibrated") and not args.draft:
+    if args.mode in ("neural", "hybrid", "calibrated", "guarded") and not args.draft:
         parser.error("This mode requires --draft")
-    if not args.benchmark and args.draft and args.mode not in ("neural", "hybrid", "calibrated"):
-        parser.error("Use --draft with neural, hybrid or calibrated mode")
+    if not args.benchmark and args.draft and args.mode not in ("neural", "hybrid", "calibrated", "guarded"):
+        parser.error("Use --draft with neural, hybrid, calibrated or guarded mode")
     model, tokenizer = load(args.model)
     if args.precision == "fp16":
         if any(p.dtype == mx.uint32 for _, p in tree_flatten(model.parameters())):
@@ -135,7 +141,25 @@ def main():
     if args.draft:
         draft, draft_tokenizer = load(args.draft)
         check_tokenizers(tokenizer, draft_tokenizer)
-    profile = calibrate(model, draft, args.depth) if args.mode == "calibrated" else None
+    profile = None
+    if args.mode in ("calibrated", "guarded"):
+        def measure():
+            return calibrate(model, draft, args.depth)
+
+        if args.profile_cache:
+            identity = {
+                "schema": 1, "device": mx.device_info()["device_name"],
+                "mlx": version("mlx"), "mlx_lm": version("mlx-lm"),
+                "target": args.model, "draft": args.draft,
+                "precision": args.precision, "depth": args.depth,
+            }
+            try:
+                profile, reused = load_or_calibrate(args.profile_cache, identity, measure)
+            except (ValueError, OSError) as error:
+                parser.error(str(error))
+            profile["reused"] = reused
+        else:
+            profile = measure()
     if args.benchmark:
         print(json.dumps(benchmark(model, tokenizer, args, draft, profile), indent=2))
     else:

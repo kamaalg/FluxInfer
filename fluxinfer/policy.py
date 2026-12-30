@@ -126,3 +126,14 @@ class CostPolicy:
             # Beyond the first mismatch the history changes. Later guesses
             # are unobserved rather than additional failed trials.
             self.counts[source][1] += int(accepted < drafted)
+
+
+class GuardedPolicy(CostPolicy):
+    """Reserve 20% of ordinary latency for verification and replay risk."""
+
+    def choose(self, limit, has_match, gap):
+        cost, source, depth = super().choose(limit, has_match, gap)
+        ordinary = self.profile["verify_ns"][0]
+        if cost > 0.8 * ordinary:
+            return ordinary, "greedy", 0
+        return cost, source, depth

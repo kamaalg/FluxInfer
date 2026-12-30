@@ -5,7 +5,7 @@ import mlx.core as mx
 from mlx_lm.models.cache import make_prompt_cache, can_trim_prompt_cache, trim_prompt_cache
 
 from .draft import Drafter
-from .policy import Controller, CostPolicy, NeuralPolicy, PromptIndex
+from .policy import Controller, CostPolicy, GuardedPolicy, NeuralPolicy, PromptIndex
 
 
 def verify(proposal, predictions):
@@ -20,37 +20,73 @@ def verify(proposal, predictions):
     return predictions[:accepted + 1], len(proposal) - accepted
 
 
-def replay_suffix(model, cache, output, anchor, width):
+def replay_suffix(model, cache, output, anchor, width, *, queued=True):
     """Rebuild post-speculation KV entries in single-token order on a near tie."""
     rewind = len(output) - anchor + width
     if trim_prompt_cache(cache, rewind) != rewind:
         raise RuntimeError("Cannot restore sequential cache")
-    for pos in range(anchor-1, len(output)):
-        logits = model(mx.array([[output[pos]]]), cache=cache)
-        prediction = mx.argmax(logits[0, -1]).item()
-        if pos+1 < len(output) and prediction != output[pos+1]:
-            raise RuntimeError(f"Earlier speculative decision diverged at {pos+1}")
-    return prediction
+    # The inputs are already known. Keep single-token model calls for
+    # numerical parity, but queue them before synchronizing on their IDs.
+    chunk = 16 if queued else 1
+    for start in range(anchor-1, len(output), chunk):
+        pending = []
+        for token in output[start:start+chunk]:
+            logits = model(mx.array([[token]]), cache=cache)
+            best = mx.argmax(logits[0, -1])
+            if queued:
+                mx.async_eval(best)
+            pending.append(best)
+        ids = mx.stack(pending).tolist() if queued else [pending[0].item()]
+        for pos, prediction in enumerate(ids, start+1):
+            if pos < len(output) and prediction != output[pos]:
+                raise RuntimeError(f"Earlier speculative decision diverged at {pos}")
+    return ids[-1]
+
+
+def pipelined_tail(model, cache, last, count, eos_ids):
+    """Overlap host reads with one pending GPU step after leaving speculation."""
+    tokens = []
+    x = mx.array([[last]])
+    pending = None
+    for _ in range(count):
+        logits = model(x, cache=cache)
+        x = mx.argmax(logits[:, -1, :], axis=-1)[:, None]
+        mx.async_eval(x)
+        if pending is not None:
+            token = pending.item()
+            tokens.append(token)
+            if token in eos_ids:
+                # One extra input was submitted before the EOS became visible.
+                mx.eval(x)
+                if trim_prompt_cache(cache, 1) != 1:
+                    raise RuntimeError("Cannot roll back the lookahead step")
+                return tokens
+        pending = x
+    if pending is not None:
+        tokens.append(pending.item())
+    return tokens
 
 
 def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draft_model=None,
            profile=None):
     if not prompt or max_tokens < 1 or depth < 1:
         raise ValueError("Need a prompt and positive token and draft limits")
-    if mode not in ("greedy", "fixed", "adaptive", "neural", "hybrid", "calibrated"):
+    if mode not in ("greedy", "fixed", "adaptive", "neural", "hybrid", "calibrated", "guarded"):
         raise ValueError("Unknown decoding mode")
-    use_draft = mode in ("neural", "hybrid", "calibrated")
+    use_draft = mode in ("neural", "hybrid", "calibrated", "guarded")
     if use_draft and draft_model is None:
         raise ValueError("This mode requires a draft model")
-    if mode == "calibrated" and profile is None:
+    if mode in ("calibrated", "guarded") and profile is None:
         raise ValueError("Calibrated mode requires a timing profile")
     cost = CostPolicy(profile) if mode == "calibrated" else None
+    if mode == "guarded":
+        cost = GuardedPolicy(profile)
     drafter = Drafter(draft_model) if use_draft else None
     neural = NeuralPolicy(depth) if mode == "hybrid" else None
     cache = make_prompt_cache(model)
     if mode != "greedy" and not can_trim_prompt_cache(cache):
         raise ValueError("Speculation requires a trimmable KV cache")
-    index = PromptIndex(prompt) if mode in ("fixed", "adaptive", "hybrid", "calibrated") else None
+    index = PromptIndex(prompt) if mode in ("fixed", "adaptive", "hybrid", "calibrated", "guarded") else None
     history = index.history if index else list(prompt)
     controller = Controller(depth) if mode in ("adaptive", "hybrid") else None
     output, trace = [], []
@@ -84,6 +120,16 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
             count = min(neural.depth() if neural else depth, remaining)
             if count:
                 source = "neural"
+        if mode == "guarded" and source == "greedy" and anchor is None:
+            # A speculative cache still requires near-tie monitoring. Only
+            # pipeline from an entirely sequential or fully replayed prefix.
+            tail = pipelined_tail(model, cache, output[-1], max_tokens-len(output), eos_ids)
+            output.extend(tail)
+            trace.append(dict(source="pipeline", replayed=0, draft_rollback=0,
+                              predicted_ns_per_token=predicted_ns, catch_up=0,
+                              drafted=0, accepted=0, rollback=0, committed=len(tail),
+                              elapsed_ns=perf_counter_ns()-start))
+            break
         if source == "neural":
             catch_up = len(history) - drafter.position
             proposal = drafter.propose(history, count)
@@ -107,7 +153,8 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
                 break
         replayed = 0
         if anchor is not None and any(near.tolist()[:len(committed)]):
-            committed = [replay_suffix(model, cache, output, anchor, len(predictions))]
+            committed = [replay_suffix(model, cache, output, anchor, len(predictions),
+                                       queued=mode != "calibrated")]
             replayed = len(output) - anchor + 1
             anchor = None
             sequential = True
