@@ -44,8 +44,8 @@ def replay_suffix(model, cache, output, anchor, width, *, queued=True):
     return ids[-1]
 
 
-def pipelined_tail(model, cache, last, count, eos_ids):
-    """Overlap host reads with one pending GPU step after leaving speculation."""
+def pipelined_tail(model, cache, last, count, eos_ids, *, metrics=None, started=None):
+    """Overlap host reads with one pending GPU step during greedy decoding."""
     tokens = []
     x = mx.array([[last]])
     pending = None
@@ -55,6 +55,8 @@ def pipelined_tail(model, cache, last, count, eos_ids):
         mx.async_eval(x)
         if pending is not None:
             token = pending.item()
+            if not tokens and metrics is not None:
+                metrics["first_token_ms"] = (perf_counter_ns()-started)/1e6
             tokens.append(token)
             if token in eos_ids:
                 # One extra input was submitted before the EOS became visible.
@@ -65,6 +67,8 @@ def pipelined_tail(model, cache, last, count, eos_ids):
         pending = x
     if pending is not None:
         tokens.append(pending.item())
+        if len(tokens) == 1 and metrics is not None:
+            metrics["first_token_ms"] = (perf_counter_ns()-started)/1e6
     return tokens
 
 
@@ -73,7 +77,7 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
     started = perf_counter_ns()
     if not prompt or max_tokens < 1 or depth < 1:
         raise ValueError("Need a prompt and positive token and draft limits")
-    if mode not in ("greedy", "fixed", "adaptive", "neural", "hybrid", "calibrated", "guarded"):
+    if mode not in ("pipeline", "greedy", "fixed", "adaptive", "neural", "hybrid", "calibrated", "guarded"):
         raise ValueError("Unknown decoding mode")
     use_draft = mode in ("neural", "hybrid", "calibrated", "guarded")
     if use_draft and draft_model is None:
@@ -98,6 +102,17 @@ def decode(model, prompt, max_tokens, eos_ids=(), mode="adaptive", depth=8, draf
     # Prefill emits the first token. After every round the cache holds
     # exactly the committed sequence except for its last token.
     prefill(model, cache, prompt, reused, len(prompt)-1)
+    if mode == "pipeline":
+        # Launch the next step before the first host read. No draft model,
+        # host-side n-gram index or log-probability tensor is needed here.
+        if metrics is not None:
+            metrics["reused_tokens"] = reused
+        tokens = pipelined_tail(model, cache, prompt[-1], max_tokens, eos_ids,
+                                metrics=metrics, started=started)
+        return tokens, [dict(source="pipeline", replayed=0, draft_rollback=0,
+                             predicted_ns_per_token=None, catch_up=0, drafted=0,
+                             accepted=0, rollback=0, committed=len(tokens),
+                             elapsed_ns=perf_counter_ns()-started)]
     first = model(mx.array([[prompt[-1]]]), cache=cache)
     output.append(mx.argmax(first[0, -1]).item())
     if metrics is not None:

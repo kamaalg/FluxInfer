@@ -47,7 +47,7 @@ def native(model, prompt, limit, eos):
 
 
 def benchmark(model, tokenizer, args, draft=None, profile=None):
-    modes = ["native", "greedy", "fixed", "adaptive"]
+    modes = ["native", "greedy", "fixed", "adaptive", "pipeline"]
     if draft is not None:
         modes += ["neural", "hybrid"]
     if profile:
@@ -109,7 +109,7 @@ def main():
     parser.add_argument("--draft", help="Smaller MLX model with an identical vocabulary")
     parser.add_argument("--depth", type=int, default=8)
     parser.add_argument("--tokens", type=int, default=64)
-    parser.add_argument("--mode", choices=("greedy", "fixed", "adaptive", "neural",
+    parser.add_argument("--mode", choices=("pipeline", "greedy", "fixed", "adaptive", "neural",
                                            "hybrid", "calibrated", "guarded"), default="adaptive")
     parser.add_argument("--profile-cache", help="Create or reuse a matching local timing JSON file")
     parser.add_argument("--precision", choices=("checkpoint", "fp16"), default="checkpoint",

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fluxinfer"
-version = "0.5.0"
+version = "0.6.0"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["mlx>=0.30", "mlx-lm>=0.30"]
@@ -13,6 +13,7 @@ dependencies = ["mlx>=0.30", "mlx-lm>=0.30"]
 test = ["pytest>=8"]
 
 [project.scripts]
+fluxinfer-queue = "fluxinfer.queue:main"
 fluxinfer-long = "fluxinfer.long_context:main"
 fluxinfer = "fluxinfer.__main__:main"
 

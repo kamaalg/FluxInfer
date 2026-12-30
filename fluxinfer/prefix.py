@@ -54,3 +54,57 @@ class PrefixCache:
             for layer, saved in zip(layers, self._layers, strict=True):
                 layer.state = (saved.keys[:, :, :hit, :], saved.values[:, :, :hit, :], hit)
         return layers, hit
+
+
+class PrefixPool:
+    """A byte-limited LRU of exact, fixed-length document prefixes.
+
+    Keep one instance per immutable model and trust domain. The limit covers
+    resident KV tensors. It excludes live request buffers and construction.
+    """
+
+    def __init__(self, model, length, max_bytes):
+        from collections import OrderedDict
+
+        if length < BLOCK or length % BLOCK or max_bytes < 1:
+            raise ValueError("Use a positive byte budget and whole prefix blocks")
+        self.model = model
+        self.length = length
+        self.max_bytes = max_bytes
+        self._entries = OrderedDict()
+        self.nbytes = self.hits = self.misses = self.evictions = 0
+
+    def key(self, prompt):
+        if len(prompt) <= self.length:
+            return None
+        return tuple(prompt[:self.length])
+
+    def acquire(self, prompt):
+        """Return a reusable snapshot or None if the request bypasses caching."""
+        key = self.key(prompt)
+        if key is None:
+            return None
+        if key in self._entries:
+            self.hits += 1
+            self._entries.move_to_end(key)
+            return self._entries[key]
+        self.misses += 1
+        snapshot = PrefixCache(self.model, key)
+        if snapshot.nbytes > self.max_bytes:
+            # Still use this prefill once rather than computing it twice.
+            return snapshot
+        while self.nbytes + snapshot.nbytes > self.max_bytes:
+            _, old = self._entries.popitem(last=False)
+            self.nbytes -= old.nbytes
+            self.evictions += 1
+        self._entries[key] = snapshot
+        self.nbytes += snapshot.nbytes
+        return snapshot
+
+    def order(self, prompts):
+        """Group a finite offline queue, processing already-resident keys first."""
+        groups = {}
+        for i, prompt in enumerate(prompts):
+            groups.setdefault(self.key(prompt), []).append(i)
+        for key in sorted(groups, key=lambda key: key not in self._entries):
+            yield from groups[key]

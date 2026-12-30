@@ -35,16 +35,18 @@ QUESTIONS = (
 )
 
 
-def prompts(tokenizer, size):
+def prompts(tokenizer, size, station=0):
     def encode(text, query):
         messages = [{"role": "user", "content": text + "\n" + query}]
         formatted = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         return tokenizer.encode(formatted, add_special_tokens=False)
 
     text = "Rail station traffic log. Each row describes one day.\n"
+    if station:
+        text = f"Station {station}. " + text
     i = 1
     while len(encode(text, "")) < size + 16:
-        text += f"Day {i}: arrivals {100+i*17%83}, departures {90+i*23%91}.\n"
+        text += f"Day {i}: arrivals {100+(i*17+station*5)%83}, departures {90+(i*23+station*7)%91}.\n"
         i += 1
     inputs = [encode(text, question) for question in QUESTIONS]
     prefix = inputs[0][:size]

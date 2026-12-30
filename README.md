@@ -2,6 +2,8 @@
 
 A greedy MLX-LM decoder that switches between prompt lookup, a smaller neural model and ordinary target decoding. Each request owns its caches. Speculative modes require trimmable caches.
 
+On an M3 Pro, the [24-request offline queue](#queue-measurements-on-m3-pro) produced 363.9 tokens/s against 320.1 for MLX-LM's batch generator under the same schedule. All token IDs matched the serial baseline on this workload.
+
 ## Run on Apple Silicon
 
 Use Python 3.13 with Metal access. This repository runs independently. Model downloads total about 870 MB. The smaller model alone is enough to run the prompt lookup benchmark.
@@ -22,6 +24,57 @@ python -m fluxinfer --model "$TARGET" --draft "$DRAFT" --depth 4 --tokens 32 --r
 ```
 
 The [optional integration check](examples/check_layer.py) requires [QuantForge](https://github.com/kamaalg/QuantForge) installed in the same environment. Run `python examples/check_layer.py --model "$DRAFT"` to compare the two projection paths on real activations.
+
+## Scheduling many questions across documents
+
+[OpenAI describes routing, caching and kernel costs together](https://openai.com/index/gpt-5-6-frontier-intelligence-efficiency/). [Anthropic's Contextual Retrieval experiment](https://www.anthropic.com/research/contextual-retrieval) reuses a document across chunk requests. Here the engineering question is how to preserve that reuse when the active documents exceed GPU cache capacity.
+
+For a finite queue, [PrefixPool](fluxinfer/prefix.py) prioritizes already resident documents, then groups exact token prefixes. An LRU policy evicts old snapshots by KV bytes. [decode_many](fluxinfer/batched.py) groups each document's prompts by token count by default, runs prefill individually and merges the resulting caches for parallel greedy generation. With `pad=True`, MLX's BatchKVCache left-pads unequal histories and masks the padded positions. This can increase batch occupancy at the cost of additional working memory. It returns IDs in submission order, including EOS. Finished rows stay in their batch until all rows finish or the limit is reached.
+
+```python
+from fluxinfer.batched import decode_many
+from fluxinfer.prefix import PrefixPool
+
+# Use a dense FP16 SmolLM2 model and a list of token lists.
+pool = PrefixPool(model, length=1536, max_bytes=120 * 2**20)
+outputs = decode_many(pool, inputs, 128, tokenizer.eos_token_ids, max_batch=6, pad=True)
+```
+
+Use one pool per immutable model and trust domain, serially. Prefix length must be a multiple of 512. Short prompts bypass caching. An oversized entry can serve its current request but is never retained. The limit covers resident KV snapshots only. Active batches, snapshot construction, model weights and host metadata require additional memory. This offline policy can delay unrelated requests. Use single-request `--mode pipeline` to overlap token reads and GPU execution without reordering requests.
+
+### Queue measurements on M3 Pro
+
+```sh
+python -m fluxinfer.queue --model "$TARGET"
+python -m fluxinfer.queue --model "$TARGET" --max-batch 4
+python -m fluxinfer.queue --model "$TARGET" --max-batch 6 --pad
+```
+
+The workload interleaves six questions for each of four synthetic rail logs. SmolLM2-360M-Instruct runs in FP16. Prompts contain 1,580–1,586 tokens, including a 1,536-token shared document prefix. A 120 MiB pool fits two 60 MiB snapshots. Each timed queue starts empty and includes scheduling, prefill, cache misses, generation and synchronization. Loading and tokenization are excluded. Each mode warms up on one short completion, then runs three times in rotating order. Each measured queue emitted 2,968 tokens with a limit of 128 per request.
+
+[Serial measurements](results/queue-m3-pro.json) show the scheduling effect. Native MLX-LM `generate_step` took a median 30.30 s in arrival order (24 misses) and 24.67 s grouped by document (4 misses). The grouped FluxInfer pipeline took 24.85 s. Scheduling drove the improvement in this comparison.
+
+[Equal-length microbatches](results/batched-m3-pro.json) compare FluxInfer with MLX-LM's `BatchGenerator` on identical groups, including the same per-request prefill. Every document produces groups of one, two and three questions under the four-request cap. All runs matched serial greedy IDs.
+
+| Backend | Median queue time | Output tokens/s |
+| --- | ---: | ---: |
+| Grouped MLX-LM serial | 24.610 s | 120.6 |
+| Grouped MLX-LM BatchGenerator | 13.927 s | 213.1 |
+| FluxInfer equal-length batches | 13.600 s | 218.2 |
+
+FluxInfer used 2.35% less time than the matched batch control. It uses a single cache offset for equal-length rows and extracts only greedy IDs. Native MLX-LM supports more features including per-token log probabilities and dynamic batch membership. This comparison holds schedule and batch membership fixed. A server that can freely mix requests may behave differently.
+
+[Mixed lengths, six requests per document](results/padded-m3-pro.json) allow all questions on a log to decode together. Each backend uses the same inputs, document order, cache size and per-request prefill. Both batched implementations use the same four groups of six. FluxInfer performs greedy lookahead and stops collecting each row at EOS. MLX-LM manages the active sequences through its general-purpose generator.
+
+| Backend | Median queue time | Output tokens/s |
+| --- | ---: | ---: |
+| Grouped MLX-LM serial | 24.784 s | 119.8 |
+| Grouped MLX-LM BatchGenerator | 9.273 s | 320.1 |
+| FluxInfer mixed lengths | 8.156 s | 363.9 |
+
+This reduced median time by **12.0%** versus the matched batch generator. The larger change from the four-request experiment combines a higher cap with mixed lengths. The small number of runs and repeated synthetic workload limit generalization.
+
+FP16 greedy parity is workload-dependent. An experimental version that batched prefill changed a token, so this implementation preserves per-request prefill shapes. The benchmark rejects any token mismatch against serial MLX-LM. It measures token agreement and runtime, without evaluating answer quality.
 
 ## Reusing a long document across requests
 

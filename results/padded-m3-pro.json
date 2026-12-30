@@ -1,0 +1,159 @@
+{
+  "device": "Apple M3 Pro",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "target_precision": "fp16",
+  "settings": {
+    "model": ".models/SmolLM2-360M-Instruct",
+    "prefix": 1536,
+    "budget_mib": 120,
+    "documents": 4,
+    "queries": 6,
+    "tokens": 128,
+    "repeats": 3,
+    "max_batch": 6,
+    "pad": true
+  },
+  "input_lengths": [
+    1586,
+    1583,
+    1583,
+    1586,
+    1584,
+    1581,
+    1581,
+    1584,
+    1584,
+    1581,
+    1581,
+    1584,
+    1583,
+    1580,
+    1580,
+    1583,
+    1584,
+    1581,
+    1581,
+    1584,
+    1583,
+    1580,
+    1580,
+    1583
+  ],
+  "output_lengths": [
+    128,
+    76,
+    76,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128,
+    128
+  ],
+  "greedy_match": true,
+  "samples": {
+    "native_grouped": [
+      {
+        "seconds": 24.78423725,
+        "output_tokens": 2968,
+        "tokens_per_s": 119.75353407335544,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 25.528379167,
+        "output_tokens": 2968,
+        "tokens_per_s": 116.262767039933,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 24.118102416,
+        "output_tokens": 2968,
+        "tokens_per_s": 123.06109115910473,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      }
+    ],
+    "native_batch": [
+      {
+        "seconds": 9.273331417,
+        "output_tokens": 2968,
+        "tokens_per_s": 320.0575787207412,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 8.623325875,
+        "output_tokens": 2968,
+        "tokens_per_s": 344.18274839926534,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 9.507184875,
+        "output_tokens": 2968,
+        "tokens_per_s": 312.18494633512637,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      }
+    ],
+    "flux_batch": [
+      {
+        "seconds": 8.278486458,
+        "output_tokens": 2968,
+        "tokens_per_s": 358.5196418521459,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 8.156310708,
+        "output_tokens": 2968,
+        "tokens_per_s": 363.89001182714634,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      },
+      {
+        "seconds": 8.048490291,
+        "output_tokens": 2968,
+        "tokens_per_s": 368.76481087625626,
+        "hits": 20,
+        "misses": 4,
+        "evictions": 2,
+        "resident_bytes": 125829120
+      }
+    ]
+  }
+}
