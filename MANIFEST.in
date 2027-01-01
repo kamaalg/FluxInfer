@@ -1,0 +1,4 @@
+include CHANGELOG.md ROADMAP.md requirements-lock.txt
+include docs/*.md
+include examples/*.py examples/test_metal.command
+include results/README.md results/milestone-4.sha256 results/ablation-135m.json results/ablation-360m.json results/ablation-qwen.json

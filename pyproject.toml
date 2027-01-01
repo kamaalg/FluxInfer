@@ -1,16 +1,23 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "fluxinfer"
-version = "0.6.0"
+version = "0.7.0"
+description = "Offline greedy inference, adaptive batching and KV replay for MLX-LM on Apple Silicon"
+authors = [{name = "Caspivar Research"}]
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["mlx>=0.30", "mlx-lm>=0.30"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/kamaalg/FluxInfer"
 
 [project.scripts]
 fluxinfer-queue = "fluxinfer.queue:main"

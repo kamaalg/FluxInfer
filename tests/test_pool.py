@@ -98,3 +98,81 @@ def test_microbatch_invalid_sizes():
     for prompts, limit in [([], 2), ([[1], []], 2), ([[1]], 0), ([[]], 2)]:
         with pytest.raises(ValueError):
             batch_decode(pool, prompts, limit)
+
+
+class PositionModel(Scripted):
+    """Make the next ID depend on every token and its absolute position."""
+
+    def __call__(self, x, cache):
+        import mlx.core as mx
+        from mlx_lm.models.cache import BatchKVCache
+
+        layer = cache[0]
+        offsets = layer.offset if isinstance(layer, BatchKVCache) else mx.array([layer.offset])
+        pos = offsets[:, None] + mx.arange(1, x.shape[1] + 1)
+        data = (x.astype(mx.int32) + 1) * pos
+        kv = data[:, None, :, None].astype(mx.float32)
+        keys, _ = layer.update_and_fetch(kv, kv)
+        ids = mx.cumsum(keys[:, 0, :, 0].astype(mx.int32), axis=1)[:, -x.shape[1]:]
+        return mx.eye(31)[(ids + 7 * pos + 11) % 31]
+
+
+@pytest.mark.parametrize("width", [1, 2, 4, 12])
+def test_refill_preserves_positions_on_eos_and_growth(width):
+    from fluxinfer.batched import decode_many
+
+    model = PositionModel([])
+    prompts = [[3], [6], [3, 4], [1]*255, [2]*257, [2], [1, 2, 3], [2, 6], [1]]
+    caps = [8, 8, 1, 4, 3, 2, 5, 5, 6]
+    eos = {22, 0}
+    expected = [decode(model, p, n, eos, "greedy")[0] for p, n in zip(prompts, caps)]
+    assert expected[0] == [22] and len(expected[1]) > 1
+    pool = PrefixPool(model, BLOCK, 1)
+    for continuous in [True, False]:
+        actual = decode_many(pool, prompts, caps, eos, max_batch=width, pad=True,
+                             continuous=continuous)
+        assert actual == expected
+    assert decode_many(pool, prompts, 3, set(range(31)), max_batch=width,
+                       continuous=True) == [row[:1] for row in expected]
+
+
+def test_continuous_and_native_queues_with_evictions():
+    model = PositionModel([])
+    inputs = [document(d, j) + [1]*(j % 3) for j in range(12) for d in range(1, 5)]
+    caps = [n for n in (4, 8, 12, 24)*3 for _ in range(4)]
+    expected = [decode(model, p, n, (), "greedy")[0] for p, n in zip(inputs, caps)]
+    records = {}
+    for mode in ["flux_batch", "flux_continuous", "native_continuous", "native_batch"]:
+        pool = PrefixPool(model, BLOCK, BLOCK * 8 * 2)
+        output, record = run(model, inputs, caps, (), pool, mode, max_batch=6, pad=True)
+        assert output == expected
+        assert (pool.hits, pool.misses, pool.evictions) == (44, 4, 2)
+        assert pool.nbytes == pool.max_bytes
+        assert record["output_tokens"] == 576
+        records[mode] = record
+    assert records["flux_continuous"]["refills"] == 8
+    assert records["flux_continuous"]["decode_steps"] == 576 // 6
+    assert records["flux_batch"]["decode_steps"] == 192
+    assert records["native_continuous"]["generation_steps"] == 576 // 6
+
+
+def test_continuous_reuse_nonadjacent_eos_keeps_request_ids():
+    from fluxinfer.batched import decode_many
+    from fluxinfer.queue import ScoreProbe
+
+    model = PositionModel([])
+    prompts = [[3], [5], [3], [4], [1, 0], [2]]
+    caps = [8, 8, 8, 8, 3, 2]
+    eos = {22}
+    expected = [decode(model, p, cap, eos, "greedy")[0] for p, cap in zip(prompts, caps)]
+    assert expected[0] == expected[2] == [22]
+    for reuse in [True, False]:
+        pool = PrefixPool(model, BLOCK, 1)
+        metrics = {}
+        probes = {i: ScoreProbe(len(row)-1) for i, row in enumerate(expected)}
+        result = decode_many(pool, prompts, caps, eos, max_batch=4, continuous=True,
+                             probes=probes, reuse_rows=reuse, metrics=metrics)
+        assert result == expected
+        assert metrics["reused_refills"] == int(reuse)
+        for i, probe in probes.items():
+            assert probe.scores.argmax().item() == expected[i][-1]

@@ -1,0 +1,489 @@
+{
+  "device": "Apple M3 Pro",
+  "model": "../.models/SmolLM2-360M-Instruct",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "precision": "fp16",
+  "documents": 4,
+  "queries": 12,
+  "token_pattern": [
+    16,
+    32,
+    64,
+    128
+  ],
+  "repeats": 4,
+  "results": [
+    {
+      "prefix": 1536,
+      "width": 6,
+      "budget_bytes": 125829120,
+      "serial_match": true,
+      "output_tokens": 2880,
+      "median_seconds": {
+        "repack": 10.544703999500001,
+        "reuse": 10.324144771
+      },
+      "samples": {
+        "repack": [
+          {
+            "seconds": 10.865071791,
+            "peak_bytes": 2088759020,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.955302541,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 0,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.483513833,
+            "peak_bytes": 2088759020,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.872545417,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 0,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.259830625,
+            "peak_bytes": 2088759020,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.8686709980000002,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 0,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.605894166,
+            "peak_bytes": 2088759020,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.958823459,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 0,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          }
+        ],
+        "reuse": [
+          {
+            "seconds": 10.454850625,
+            "peak_bytes": 2064756460,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.980129542,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 10,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.193438917,
+            "peak_bytes": 2064756460,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.899543335,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 10,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.181655916,
+            "peak_bytes": 2064756460,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 2.881712169,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 10,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          },
+          {
+            "seconds": 10.692511625,
+            "peak_bytes": 2064756460,
+            "replayed_requests": 12,
+            "replayed_tokens": 477,
+            "corrected_requests": 2,
+            "discarded_replay_tokens": 0,
+            "replay_seconds": 3.054592042,
+            "decode_steps": 480,
+            "refills": 12,
+            "reused_refills": 10,
+            "batch_tokens": 2880,
+            "idle_slots": 0
+          }
+        ]
+      },
+      "profiles": {
+        "repack": [
+          {
+            "survivors": 3,
+            "incoming": [
+              4,
+              20,
+              36
+            ],
+            "reused": false,
+            "survivor_bytes": 202342400,
+            "repacked_bytes": 396861440,
+            "prefill_ms": 58.039084,
+            "merge_ms": 21.19475,
+            "stall_ms": 79.233834
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              0,
+              16,
+              32
+            ],
+            "reused": false,
+            "survivor_bytes": 206274560,
+            "repacked_bytes": 400875520,
+            "prefill_ms": 58.777167,
+            "merge_ms": 34.340167,
+            "stall_ms": 93.117334
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              13,
+              29,
+              45
+            ],
+            "reused": false,
+            "survivor_bytes": 208240640,
+            "repacked_bytes": 402350080,
+            "prefill_ms": 289.435417,
+            "merge_ms": 34.061708,
+            "stall_ms": 323.497125
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              9,
+              25,
+              41
+            ],
+            "reused": false,
+            "survivor_bytes": 196075520,
+            "repacked_bytes": 390062080,
+            "prefill_ms": 58.37225,
+            "merge_ms": 23.351792,
+            "stall_ms": 81.724042
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              5,
+              21,
+              37
+            ],
+            "reused": false,
+            "survivor_bytes": 203939840,
+            "repacked_bytes": 398090240,
+            "prefill_ms": 57.719791,
+            "merge_ms": 28.313417,
+            "stall_ms": 86.033208
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              1,
+              17,
+              33
+            ],
+            "reused": false,
+            "survivor_bytes": 207872000,
+            "repacked_bytes": 402104320,
+            "prefill_ms": 58.312042,
+            "merge_ms": 41.092208,
+            "stall_ms": 99.40425
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              6,
+              22,
+              38
+            ],
+            "reused": false,
+            "survivor_bytes": 201973760,
+            "repacked_bytes": 396124160,
+            "prefill_ms": 59.339917,
+            "merge_ms": 43.538458,
+            "stall_ms": 102.878375
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              2,
+              18,
+              34
+            ],
+            "reused": false,
+            "survivor_bytes": 205905920,
+            "repacked_bytes": 400138240,
+            "prefill_ms": 59.204333,
+            "merge_ms": 17.662333,
+            "stall_ms": 76.866666
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              15,
+              31,
+              47
+            ],
+            "reused": false,
+            "survivor_bytes": 207872000,
+            "repacked_bytes": 402350080,
+            "prefill_ms": 300.31325,
+            "merge_ms": 21.783792,
+            "stall_ms": 322.097042
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              11,
+              27,
+              43
+            ],
+            "reused": false,
+            "survivor_bytes": 196444160,
+            "repacked_bytes": 390799360,
+            "prefill_ms": 59.17325,
+            "merge_ms": 16.323333,
+            "stall_ms": 75.496583
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              7,
+              23,
+              39
+            ],
+            "reused": false,
+            "survivor_bytes": 204308480,
+            "repacked_bytes": 398827520,
+            "prefill_ms": 59.558667,
+            "merge_ms": 17.241208,
+            "stall_ms": 76.799875
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              3,
+              19,
+              35
+            ],
+            "reused": false,
+            "survivor_bytes": 208240640,
+            "repacked_bytes": 402841600,
+            "prefill_ms": 59.551083,
+            "merge_ms": 16.59525,
+            "stall_ms": 76.146333
+          }
+        ],
+        "reuse": [
+          {
+            "survivors": 3,
+            "incoming": [
+              4,
+              20,
+              36
+            ],
+            "reused": true,
+            "survivor_bytes": 202342400,
+            "repacked_bytes": 194519040,
+            "prefill_ms": 60.143583,
+            "merge_ms": 4.861667,
+            "stall_ms": 65.00525
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              0,
+              16,
+              32
+            ],
+            "reused": true,
+            "survivor_bytes": 206274560,
+            "repacked_bytes": 194600960,
+            "prefill_ms": 59.744458,
+            "merge_ms": 4.519167,
+            "stall_ms": 64.263625
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              13,
+              29,
+              45
+            ],
+            "reused": true,
+            "survivor_bytes": 208240640,
+            "repacked_bytes": 194109440,
+            "prefill_ms": 301.4875,
+            "merge_ms": 5.310584,
+            "stall_ms": 306.798084
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              9,
+              25,
+              41
+            ],
+            "reused": false,
+            "survivor_bytes": 196075520,
+            "repacked_bytes": 390062080,
+            "prefill_ms": 59.715584,
+            "merge_ms": 17.254666,
+            "stall_ms": 76.97025
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              5,
+              21,
+              37
+            ],
+            "reused": true,
+            "survivor_bytes": 203939840,
+            "repacked_bytes": 194150400,
+            "prefill_ms": 59.983667,
+            "merge_ms": 4.611875,
+            "stall_ms": 64.595542
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              1,
+              17,
+              33
+            ],
+            "reused": true,
+            "survivor_bytes": 207872000,
+            "repacked_bytes": 194232320,
+            "prefill_ms": 59.925,
+            "merge_ms": 4.959333,
+            "stall_ms": 64.884333
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              6,
+              22,
+              38
+            ],
+            "reused": true,
+            "survivor_bytes": 201973760,
+            "repacked_bytes": 194150400,
+            "prefill_ms": 60.406209,
+            "merge_ms": 9.022833,
+            "stall_ms": 69.429042
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              2,
+              18,
+              34
+            ],
+            "reused": true,
+            "survivor_bytes": 205905920,
+            "repacked_bytes": 194232320,
+            "prefill_ms": 59.801083,
+            "merge_ms": 9.707083,
+            "stall_ms": 69.508166
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              15,
+              31,
+              47
+            ],
+            "reused": true,
+            "survivor_bytes": 207872000,
+            "repacked_bytes": 194478080,
+            "prefill_ms": 319.81425,
+            "merge_ms": 9.924042,
+            "stall_ms": 329.738292
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              11,
+              27,
+              43
+            ],
+            "reused": false,
+            "survivor_bytes": 196444160,
+            "repacked_bytes": 390799360,
+            "prefill_ms": 59.891708,
+            "merge_ms": 51.660292,
+            "stall_ms": 111.552
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              7,
+              23,
+              39
+            ],
+            "reused": true,
+            "survivor_bytes": 204308480,
+            "repacked_bytes": 194519040,
+            "prefill_ms": 58.932541,
+            "merge_ms": 4.490792,
+            "stall_ms": 63.423333
+          },
+          {
+            "survivors": 3,
+            "incoming": [
+              3,
+              19,
+              35
+            ],
+            "reused": true,
+            "survivor_bytes": 208240640,
+            "repacked_bytes": 194600960,
+            "prefill_ms": 59.22225,
+            "merge_ms": 4.634666,
+            "stall_ms": 63.856916
+          }
+        ]
+      }
+    }
+  ]
+}

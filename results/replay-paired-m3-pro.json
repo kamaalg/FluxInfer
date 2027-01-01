@@ -1,0 +1,44 @@
+{
+  "device": "Apple M3 Pro",
+  "model": "../.models/SmolLM2-360M-Instruct",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "precision": "fp16",
+  "measurement": "Replay only, warm resident prefixes",
+  "checked_lengths": {
+    "24": 31,
+    "36": 20,
+    "12": 2,
+    "44": 126,
+    "13": 2,
+    "45": 98,
+    "17": 2,
+    "22": 18,
+    "38": 20,
+    "2": 1,
+    "39": 20,
+    "47": 110
+  },
+  "serial_match": true,
+  "repeats": 4,
+  "replayed_tokens": 477,
+  "corrected_requests": 2,
+  "median_seconds": {
+    "sequential": 3.8465444175,
+    "verify_prefix": 3.016835689
+  },
+  "seconds": {
+    "sequential": [
+      3.753924084,
+      3.847630042,
+      3.906464542,
+      3.845458793
+    ],
+    "verify_prefix": [
+      3.037654748,
+      3.020433252,
+      3.013238126,
+      2.905783211
+    ]
+  }
+}

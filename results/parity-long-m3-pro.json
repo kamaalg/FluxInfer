@@ -1,0 +1,338 @@
+{
+  "device": "Apple M3 Pro",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "target_precision": "fp16",
+  "settings": {
+    "model": "../.models/SmolLM2-360M-Instruct",
+    "prefix": 1536,
+    "budget_mib": 120,
+    "documents": 4,
+    "queries": 12,
+    "tokens": null,
+    "token_pattern": [
+      16,
+      32,
+      64,
+      128
+    ],
+    "repeats": 4,
+    "max_batch": 6,
+    "pad": true,
+    "continuous": true,
+    "diagnose": true,
+    "inspect_scores": true
+  },
+  "input_lengths": [
+    1586,
+    1583,
+    1583,
+    1586,
+    1584,
+    1581,
+    1581,
+    1584,
+    1584,
+    1581,
+    1581,
+    1584,
+    1583,
+    1580,
+    1580,
+    1583,
+    1584,
+    1581,
+    1581,
+    1584,
+    1583,
+    1580,
+    1580,
+    1583,
+    1583,
+    1580,
+    1580,
+    1583,
+    1583,
+    1580,
+    1580,
+    1583,
+    1584,
+    1581,
+    1581,
+    1584,
+    1585,
+    1582,
+    1582,
+    1585,
+    1581,
+    1578,
+    1578,
+    1581,
+    1585,
+    1582,
+    1582,
+    1585
+  ],
+  "token_limits": [
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128,
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128,
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128
+  ],
+  "output_lengths": [
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128,
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128,
+    16,
+    16,
+    16,
+    16,
+    32,
+    32,
+    32,
+    32,
+    64,
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    128
+  ],
+  "greedy_match": false,
+  "failures": {
+    "native_batch": {
+      "trial": 1,
+      "differences": [
+        {
+          "request": 39,
+          "token": 19,
+          "actual": 803,
+          "expected": 2028,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 2028,
+            "score": -1.109375,
+            "runner_up": 803,
+            "runner_up_score": -1.125,
+            "margin": 0.015625
+          },
+          "batch_scores": {
+            "kind": "logprobs",
+            "selected": 803,
+            "score": -1.109375,
+            "runner_up": 2028,
+            "runner_up_score": -1.109375,
+            "margin": 0.0
+          }
+        },
+        {
+          "request": 47,
+          "token": 29,
+          "actual": 856,
+          "expected": 416,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 416,
+            "score": -1.0625,
+            "runner_up": 856,
+            "runner_up_score": -1.0625,
+            "margin": 0.0
+          },
+          "batch_scores": {
+            "kind": "logprobs",
+            "selected": 856,
+            "score": -1.0625,
+            "runner_up": 416,
+            "runner_up_score": -1.078125,
+            "margin": 0.015625
+          }
+        }
+      ]
+    },
+    "flux_batch": {
+      "trial": 1,
+      "differences": [
+        {
+          "request": 47,
+          "token": 29,
+          "actual": 856,
+          "expected": 416,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 416,
+            "score": -1.0625,
+            "runner_up": 856,
+            "runner_up_score": -1.0625,
+            "margin": 0.0
+          },
+          "batch_scores": {
+            "kind": "logits",
+            "selected": 856,
+            "score": 24.3125,
+            "runner_up": 416,
+            "runner_up_score": 24.296875,
+            "margin": 0.015625
+          }
+        }
+      ]
+    },
+    "native_continuous": {
+      "trial": 1,
+      "differences": [
+        {
+          "request": 2,
+          "token": 0,
+          "actual": 504,
+          "expected": 788,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 788,
+            "score": -1.4375,
+            "runner_up": 504,
+            "runner_up_score": -1.453125,
+            "margin": 0.015625
+          },
+          "batch_scores": {
+            "kind": "logprobs",
+            "selected": 504,
+            "score": -1.4375,
+            "runner_up": 788,
+            "runner_up_score": -1.4375,
+            "margin": 0.0
+          }
+        }
+      ]
+    },
+    "flux_continuous": {
+      "trial": 1,
+      "differences": [
+        {
+          "request": 2,
+          "token": 0,
+          "actual": 504,
+          "expected": 788,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 788,
+            "score": -1.4375,
+            "runner_up": 504,
+            "runner_up_score": -1.453125,
+            "margin": 0.015625
+          },
+          "batch_scores": {
+            "kind": "logits",
+            "selected": 504,
+            "score": 17.4375,
+            "runner_up": 788,
+            "runner_up_score": 17.4375,
+            "margin": 0.0
+          }
+        },
+        {
+          "request": 39,
+          "token": 19,
+          "actual": 803,
+          "expected": 2028,
+          "reproduced": true,
+          "serial_scores": {
+            "kind": "logprobs",
+            "selected": 2028,
+            "score": -1.109375,
+            "runner_up": 803,
+            "runner_up_score": -1.125,
+            "margin": 0.015625
+          },
+          "batch_scores": {
+            "kind": "logits",
+            "selected": 803,
+            "score": 23.59375,
+            "runner_up": 2028,
+            "runner_up_score": 23.59375,
+            "margin": 0.0
+          }
+        }
+      ]
+    }
+  },
+  "samples": {}
+}

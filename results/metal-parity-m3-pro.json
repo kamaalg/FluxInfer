@@ -1,0 +1,65 @@
+{
+  "device": "Apple M3 Pro",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "model": "SmolLM2-360M-Instruct",
+  "target_precision": "fp16",
+  "unit_tests_passed": 66,
+  "benchmark_status": "incomplete",
+  "notes": [
+    "The first divergent backend stopped each comparison. No throughput claim for either workload.",
+    "The shell wrapper changed during execution and logged errors between and after workloads. Both Python benchmarks reached token checks.",
+    "Indices start at zero. Results only describe the first recorded mismatch in each workload."
+  ],
+  "reference": "uncached serial MLX-LM",
+  "documents": 4,
+  "queries": 12,
+  "max_batch": 6,
+  "runs": [
+    {
+      "workload": "short",
+      "prefix": 512,
+      "budget_mib": 40,
+      "token_pattern": [
+        4,
+        8,
+        12,
+        24
+      ],
+      "matched_single_pass_seconds": {
+        "native_batch": 3.24,
+        "flux_batch": 2.833
+      },
+      "first_mismatch": {
+        "mode": "native_continuous",
+        "request": 17,
+        "token": 3,
+        "actual": 20110,
+        "actual_text": " JSON",
+        "expected": 1398,
+        "expected_text": " list"
+      }
+    },
+    {
+      "workload": "long",
+      "prefix": 1536,
+      "budget_mib": 120,
+      "token_pattern": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "matched_single_pass_seconds": {},
+      "first_mismatch": {
+        "mode": "native_batch",
+        "request": 39,
+        "token": 19,
+        "actual": 803,
+        "actual_text": " add",
+        "expected": 2028,
+        "expected_text": " sum"
+      }
+    }
+  ]
+}

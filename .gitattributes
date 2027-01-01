@@ -1,0 +1,3 @@
+# Keep raw measurements available without expanding them in GitHub reviews.
+results/*.json linguist-generated=true text eol=lf
+*.command text eol=lf
